@@ -1,0 +1,42 @@
+name: Build Boss Avi RPG APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Unzip & Prepare
+        run: |
+          unzip -o boss-avi-apk-builder.zip -x ".github/*"
+          mkdir -p www
+          cp boss-avi-rpg.html www/index.html
+
+      - name: Build APK
+        run: |
+          npm install
+          npx cap add android
+          node native-patch/apply-patches.js
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Boss-Avi-RPG-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
