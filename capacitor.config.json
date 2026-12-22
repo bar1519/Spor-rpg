@@ -1,0 +1,8 @@
+{
+  "appId": "com.baris.bossavi",
+  "appName": "Boss Avi RPG",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
