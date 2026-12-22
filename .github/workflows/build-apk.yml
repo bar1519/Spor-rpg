@@ -28,6 +28,15 @@ jobs:
         run: |
           npm install
           npx cap add android
+          sed -i 's/1.1.0-rc01/1.1.0-alpha07/g' native-patch/apply-patches.js
+          sed -i 's/compileSdkVersion = 35/compileSdkVersion = 34/g' native-patch/apply-patches.js
+          sed -i 's/targetSdkVersion = 35/targetSdkVersion = 34/g' native-patch/apply-patches.js
+          node native-patch/apply-patches.js
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
           node native-patch/apply-patches.js
           npx cap sync android
           cd android
