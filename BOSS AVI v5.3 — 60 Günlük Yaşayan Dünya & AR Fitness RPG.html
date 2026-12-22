@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BOSS AVI v5.3" />
+  <meta name="theme-color" content="#0d0f17" />
+  <title>BOSS AVI v5.3 — 60 Günlük Mitolojik Kampanya & AR RPG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <!-- MediaPipe Pose & Camera Utils -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.min.js" crossorigin="anonymous"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --t-primary: #f59e0b;
+      --t-secondary: #b45309;
+      --t-accent: #ef4444;
+      --t-glow: rgba(245, 158, 11, 0.25);
+      --t-glow-2: rgba(239, 68, 68, 0.16);
+      --t-bg-top: #1c140d;
+      --t-bg-bot: #0d0f17;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background-color: #0d0f17;
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .rpg-card {
+      background: rgba(22, 27, 41, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .myth-arena-bg {
+      background:
+        radial-gradient(circle at 50% 35%, var(--t-glow) 0%, transparent 56%),
+        radial-gradient(circle at 20% 82%, var(--t-glow-2) 0%, transparent 48%),
+        linear-gradient(180deg, var(--t-bg-top) 0%, var(--t-bg-bot) 100%);
+      transition: background 0.65s ease;
+    }
+
+    .cyber-grid {
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(circle at center, black 34%, transparent 86%);
+    }
+
+    .theme-border { border-color: var(--t-primary) !important; }
+    .theme-text { color: var(--t-primary); }
+
+    /* Edge Shockwave / Warm Glow Vignette */
+    #edgeVignette { pointer-events: none; position: fixed; inset: 0; z-index: 60; opacity: 0; }
+    .vignette-normal {
+      box-shadow: inset 0 0 100px 22px var(--t-accent), inset 0 0 38px 8px var(--t-primary);
+      animation: vignettePulse 0.38s ease-out forwards;
+    }
+    .vignette-crit {
+      box-shadow: inset 0 0 155px 46px var(--t-primary), inset 0 0 70px 20px var(--t-accent);
+      animation: vignettePulse 0.54s ease-out forwards;
+    }
+    .vignette-peaceful {
+      box-shadow: inset 0 0 120px 30px rgba(16, 185, 129, 0.72), inset 0 0 46px 12px rgba(56, 189, 248, 0.55);
+      animation: vignettePulse 0.48s ease-out forwards;
+    }
+    @keyframes vignettePulse {
+      0% { opacity: 0.92; }
+      100% { opacity: 0; }
+    }
+
+    /* ========================================================= */
+    /* ARTICULATED SVG ANIMATIONS (COMBAT + LIVING WORLD)        */
+    /* ========================================================= */
+    @keyframes torsoBreathe {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(-3px) scaleY(1.02); }
+    }
+    @keyframes swordSway {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-6deg); }
+    }
+    @keyframes shieldGuard {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(2px) rotate(2.5deg); }
+    }
+    @keyframes eyePulse {
+      0%, 100% { opacity: 1; filter: drop-shadow(0 0 6px #ef4444); }
+      50% { opacity: 0.55; filter: drop-shadow(0 0 2px #ef4444); }
+    }
+    @keyframes trembleLowHp {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-2px, 1px) rotate(-1deg); }
+      75% { transform: translate(2px, -1px) rotate(1deg); }
+    }
+    @keyframes waterRipple {
+      0%, 100% { transform: translateX(0px); opacity: 0.55; }
+      50% { transform: translateX(6px); opacity: 0.9; }
+    }
+    @keyframes floatSteam {
+      0% { transform: translateY(4px) scale(0.85); opacity: 0; }
+      40% { opacity: 0.8; }
+      100% { transform: translateY(-22px) scale(1.25); opacity: 0; }
+    }
+    @keyframes flameFlicker {
+      0%, 100% { transform: scaleY(1) scaleX(1); }
+      50% { transform: scaleY(1.12) scaleX(0.94); }
+    }
+
+    .svg-torso { transform-origin: 120px 140px; animation: torsoBreathe 2.8s ease-in-out infinite; }
+    .svg-sword-arm { transform-origin: 76px 128px; animation: swordSway 3.1s ease-in-out infinite; }
+    .svg-shield-arm { transform-origin: 164px 128px; animation: shieldGuard 3.4s ease-in-out infinite; }
+    .svg-eyes { animation: eyePulse 2.1s ease-in-out infinite; }
+    .svg-ripple { animation: waterRipple 2.4s ease-in-out infinite; }
+    .svg-steam { animation: floatSteam 2.2s ease-out infinite; }
+    .svg-flame { transform-origin: 120px 175px; animation: flameFlicker 0.9s ease-in-out infinite; }
+
+    /* 3-Stage Combat Damage */
+    .stage-cracked .svg-head { transform-origin: 120px 76px; transform: rotate(7deg) translateY(2px); transition: transform 0.4s ease; }
+    .stage-shattered { animation: trembleLowHp 0.28s linear infinite !important; }
+    .stage-shattered .svg-head { transform-origin: 120px 76px; transform: rotate(13deg) translateY(5px); }
+    .stage-shattered .svg-shield-arm { transform-origin: 164px 128px; transform: translate(16px, 34px) rotate(42deg); opacity: 0.22; transition: all 0.5s ease; }
+    .boss-enraged .svg-torso { animation: torsoBreathe 1.4s ease-in-out infinite !important; }
+    .boss-enraged .svg-sword-arm { animation: swordSway 1.5s ease-in-out infinite !important; }
+
+    /* Combat Hit vs Peaceful Pulse */
+    @keyframes entityImpact {
+      0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+      20% { transform: translate(-14px, -6px) scale(0.93) rotate(-4deg); filter: brightness(2.1) drop-shadow(0 0 24px var(--t-primary)); }
+      45% { transform: translate(10px, 5px) scale(0.97) rotate(3deg); filter: brightness(1.4); }
+      100% { transform: translate(0, 0) scale(1) rotate(0deg); filter: brightness(1); }
+    }
+    .entity-hit-anim { animation: entityImpact 0.4s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+
+    @keyframes peacefulPulse {
+      0% { transform: scale(1); filter: brightness(1); }
+      40% { transform: scale(1.06) translateY(-4px); filter: brightness(1.35) drop-shadow(0 0 22px rgba(56, 189, 248, 0.7)); }
+      100% { transform: scale(1) translateY(0); filter: brightness(1); }
+    }
+    .entity-peaceful-anim { animation: peacefulPulse 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+
+    /* Combat Defeat Scatter vs Peaceful Warm Celebration */
+    @keyframes entityDefeat {
+      0% { transform: scale(1) rotate(0deg); opacity: 1; }
+      35% { transform: scale(1.08) rotate(-8deg); opacity: 0.95; filter: brightness(2.3) drop-shadow(0 0 28px #ef4444); }
+      100% { transform: translateY(68px) scale(0.45) rotate(22deg); opacity: 0; filter: blur(4px); }
+    }
+    .entity-defeat-anim { animation: entityDefeat 0.82s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards !important; }
+
+    @keyframes entityPeacefulComplete {
+      0% { transform: scale(1); opacity: 1; filter: brightness(1); }
+      50% { transform: scale(1.12) translateY(-10px); opacity: 1; filter: brightness(1.75) drop-shadow(0 0 34px #34d399); }
+      100% { transform: scale(1.05) translateY(-18px); opacity: 0; filter: brightness(2.1); }
+    }
+    .entity-peaceful-complete { animation: entityPeacefulComplete 0.85s ease-out forwards !important; }
+
+    @keyframes entityEnter {
+      0% { transform: translateY(-36px) scale(0.78); opacity: 0; }
+      70% { transform: translateY(5px) scale(1.03); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .entity-enter-anim { animation: entityEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards !important; }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-6px, 4px); }
+      50% { transform: translate(6px, -4px); }
+      75% { transform: translate(-3px, -2px); }
+    }
+    .shake-screen { animation: screenShake 0.32s ease-out; }
+
+    @keyframes slashAnim {
+      0% { opacity: 0; transform: scale(0.45) rotate(-18deg); stroke-dashoffset: 320; }
+      25% { opacity: 1; transform: scale(1.12) rotate(-10deg); stroke-dashoffset: 0; }
+      100% { opacity: 0; transform: scale(1.24) rotate(-6deg); stroke-dashoffset: -120; }
+    }
+    .slash-active { animation: slashAnim 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes floatPopup {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.78); }
+      25% { opacity: 1; transform: translate(-50%, -24px) scale(1.2); }
+      100% { opacity: 0; transform: translate(-50%, -98px) scale(0.95); }
+    }
+    .dmg-popup {
+      position: absolute; pointer-events: none;
+      font-family: 'JetBrains Mono', monospace; font-weight: 900; z-index: 45;
+      animation: floatPopup 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.95);
+    }
+
+    .bar-fill {
+      background: linear-gradient(90deg, var(--t-secondary) 0%, var(--t-accent) 55%, var(--t-primary) 100%);
+      box-shadow: 0 0 14px var(--t-glow);
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar-fill-peaceful {
+      background: linear-gradient(90deg, #059669 0%, #10b981 55%, #38bdf8 100%);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .shield-fill {
+      background: linear-gradient(90deg, #0284c7 0%, #06b6d4 60%, #67e8f9 100%);
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.65);
+      transition: width 0.25s ease-out;
+    }
+
+    #poseCanvas { transform: scaleX(-1); object-fit: cover; }
+    .rpg-btn { transition: transform 0.12s ease, opacity 0.15s ease; }
+    .rpg-btn:active { transform: scale(0.95); }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0d0f17; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+  </style>
+</head>
+<body class="antialiased select-none">
+
+  <div id="edgeVignette"></div>
+  <div id="toastContainer" class="fixed top-16 right-3 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- MODALS: VICTORY / CALIBRATION                             -->
+  <!-- ========================================================= -->
+  <div id="victoryModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="rpg-card rounded-3xl p-6 max-w-sm w-full text-center border-2 theme-border shadow-2xl">
+      <div class="text-5xl mb-2">🏆</div>
+      <h2 class="text-2xl font-black text-white tracking-tight">GÜN TAMAMLANDI</h2>
+      <p id="victorySub" class="text-sm text-slate-300 mt-1 mb-4"></p>
+      <div class="grid grid-cols-2 gap-2 mb-5 text-xs font-mono">
+        <div class="bg-[#0d0f17] border border-amber-500/30 rounded-xl p-2.5">
+          <div class="text-slate-400">KEYFİ BÜTÇE</div>
+          <div class="text-amber-300 font-black text-base">+<span id="vicGold">0</span> 🪙</div>
+        </div>
+        <div class="bg-[#0d0f17] border border-cyan-500/30 rounded-xl p-2.5">
+          <div class="text-slate-400">DENEYİM</div>
+          <div class="text-cyan-300 font-black text-base">+<span id="vicXp">0</span> XP</div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button onclick="goNextDayFromModal()" class="rpg-btn w-full py-3 rounded-xl font-black text-sm text-white shadow-lg" style="background: linear-gradient(90deg, var(--t-primary), var(--t-accent));">
+          ➡️ Sonraki Güne Geç
+        </button>
+        <button onclick="closeVictoryModal('map')" class="rpg-btn w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs">
+          🗺️ Haritaya Dön
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Personal Angle Calibration Modal -->
+  <div id="calibModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="rpg-card rounded-3xl p-5 max-w-sm w-full border-2 border-cyan-500/50 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-base font-black text-white">🎯 Kişisel Açı Kalibrasyonu</h2>
+        <button onclick="closeCalibModal()" class="text-slate-400 hover:text-white text-lg font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 mb-3">Kamera açıkken seçili hareket için kendi alt ve üst açını kaydet.</p>
+      <div class="grid grid-cols-3 gap-1.5 mb-3">
+        <button onclick="selectCalibMode('pushup')" id="cal-pushup" class="rpg-btn py-2 rounded-xl text-xs font-bold bg-cyan-500/20 border border-cyan-400 text-cyan-200">Şınav</button>
+        <button onclick="selectCalibMode('squat')" id="cal-squat" class="rpg-btn py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-slate-300">Squat</button>
+        <button onclick="selectCalibMode('situp')" id="cal-situp" class="rpg-btn py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-slate-300">Mekik</button>
+      </div>
+      <div class="bg-[#0d0f17] border border-white/10 rounded-xl p-3 text-center mb-3 font-mono">
+        <div class="text-[10px] text-slate-400">ANLIK CANLI AÇI</div>
+        <div id="calibLiveAngle" class="text-3xl font-black text-amber-300 my-1">--°</div>
+        <div class="text-[10px] text-slate-400">Kayıtlı: Alt <span id="calSavedDown" class="text-cyan-300">--°</span> • Üst <span id="calSavedUp" class="text-emerald-300">--°</span></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <button onclick="captureCalibPoint('down')" class="rpg-btn py-2.5 rounded-xl bg-amber-600/30 border border-amber-400 text-amber-200 text-xs font-bold">⬇️ Alt Açıyı Kaydet</button>
+        <button onclick="captureCalibPoint('up')" class="rpg-btn py-2.5 rounded-xl bg-emerald-600/30 border border-emerald-400 text-emerald-200 text-xs font-bold">⬆️ Üst Açıyı Kaydet</button>
+      </div>
+      <button onclick="resetCalibDefaults()" class="rpg-btn w-full py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Varsayılana Sıfırla</button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TOP HEADER                                                -->
+  <!-- ========================================================= -->
+  <header class="fixed top-0 inset-x-0 z-40 rpg-card border-b border-white/10 px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0 shadow-lg" style="background: linear-gradient(135deg, var(--t-primary), var(--t-accent));">
+        ⚔️
+      </div>
+      <div class="min-w-0">
+        <div class="text-sm sm:text-base font-black tracking-tight text-white truncate flex items-center gap-1.5">
+          <span>BOSS AVI</span>
+          <span class="text-[10px] font-mono theme-text">v5.3</span>
+          <span id="wakeLockBadge" class="hidden px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[9px] font-mono">🔆 Açık</span>
+        </div>
+        <div class="text-[10px] sm:text-xs font-mono text-slate-300 flex items-center gap-1.5">
+          <span class="text-amber-400 font-bold">Sv.<span id="hdrLevel">1</span></span>
+          <span>•</span>
+          <span class="text-orange-400">🔥<span id="hdrStreak">1</span></span>
+          <span>•</span>
+          <span class="text-amber-300">🪙<span id="hdrGold">0</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="toggleVoice()" id="voiceToggleBtn" title="Türkçe Sesli Koç" class="rpg-btn w-8 h-8 rounded-lg bg-slate-800/80 border border-slate-600/60 flex items-center justify-center text-sm">🗣️</button>
+      <button onclick="toggleSound()" id="soundToggleBtn" title="Ses Efektleri" class="rpg-btn w-8 h-8 rounded-lg bg-slate-800/80 border border-slate-600/60 flex items-center justify-center text-sm">🔊</button>
+      <button onclick="openTab('map')" class="rpg-btn px-2.5 py-1.5 rounded-lg font-bold text-xs bg-slate-800/90 border border-slate-600/60 text-slate-200">
+        🗺️ <span id="hdrProgress">0/60</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="pt-14 pb-24">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: SAHNE (ACTIVE BATTLE / OBSTACLE / LIVING EVENT)    -->
+    <!-- ========================================================= -->
+    <section id="tab-scene" class="w-full">
+      <!-- Biome Banner + Passive Badge + Day/Phase -->
+      <div class="px-3 sm:px-5 py-1.5 text-[11px] font-mono font-bold flex items-center justify-between gap-2 border-b border-white/10" style="background: linear-gradient(90deg, var(--t-bg-top), rgba(13,15,23,0.96));">
+        <span id="sceneRegionBanner" class="theme-text truncate">🏛️ Girit Labirenti</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="regionPassiveBadge" class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[9px] sm:text-[10px]">
+            🧵 Labirent Yankısı: 0/3
+          </span>
+          <span id="sceneDayBadge" class="px-2 py-0.5 rounded bg-white/10 text-white">GÜN 1 • FAZ 1/3</span>
+        </div>
+      </div>
+
+      <!-- FULL AR STAGE -->
+      <div id="arStage" class="relative w-full h-[60vh] min-h-[440px] max-h-[630px] myth-arena-bg overflow-hidden border-b border-white/10">
+        <canvas id="bgParticleCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
+        <div id="arenaGrid" class="absolute inset-0 cyber-grid pointer-events-none z-10"></div>
+
+        <video id="webcamVideo" playsinline muted class="hidden"></video>
+        <canvas id="poseCanvas" class="hidden absolute inset-0 w-full h-full z-10"></canvas>
+        <canvas id="fxCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
+        <div id="damageOverlay" class="absolute inset-0 pointer-events-none z-30 overflow-hidden"></div>
+
+        <!-- Phase Transition / Rest Overlay -->
+        <div id="phaseRestOverlay" class="hidden absolute inset-0 z-40 bg-[#0d0f17]/92 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+          <div id="restTag" class="text-xs font-mono uppercase tracking-widest text-emerald-300 mb-1">SAHNE GEÇİŞİ</div>
+          <h3 id="restTitle" class="text-xl font-black text-white mb-2">Sıradaki Olay Hazırlanıyor</h3>
+          <p id="restStory" class="text-xs sm:text-sm text-slate-300 max-w-sm mb-4 leading-relaxed"></p>
+          <div class="text-4xl font-mono font-black text-amber-300 mb-4"><span id="restTimerNum">15</span>s</div>
+          <button onclick="skipPhaseRest()" class="rpg-btn px-5 py-2.5 rounded-xl bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400/60 text-emerald-100 text-xs font-bold">
+            Hazırım, Devam Et ➡️
+          </button>
+        </div>
+
+        <!-- Top AR HUD -->
+        <div class="absolute top-3 inset-x-3 z-30 flex justify-between items-start gap-2 pointer-events-none">
+          <div class="rpg-card rounded-xl px-3 py-2 border-cyan-500/40 max-w-[65%]">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <div class="text-[9px] font-mono uppercase tracking-wider text-cyan-300">AR HUD</div>
+              <button onclick="openCalibModal()" class="pointer-events-auto rpg-btn px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[9px] font-mono font-bold">
+                🎯 Kalibre Et
+              </button>
+              <span id="hudCritBadge" class="hidden px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/60 text-amber-200 text-[9px] font-mono font-bold">💥 KRİTİK</span>
+            </div>
+            <div id="poseStatusText" class="text-xs sm:text-sm font-black text-white leading-tight mt-0.5">
+              HAZIR — Kamerayı başlat
+            </div>
+            <div class="text-[10px] font-mono text-slate-300 mt-0.5 flex flex-wrap items-center gap-x-1.5">
+              <span>Açı: <span id="hudAngle" class="text-amber-300 font-bold">--°</span></span>
+              <span>•</span>
+              <span>Taraf: <span id="hudSide" class="text-emerald-300 font-bold">--</span></span>
+              <span>•</span>
+              <span>Form: <span id="hudCritStreak" class="text-cyan-300 font-bold">0</span></span>
+            </div>
+          </div>
+
+          <div class="rpg-card rounded-xl px-3 py-2 border-amber-500/40 text-right">
+            <div class="text-[9px] font-mono uppercase tracking-wider text-amber-300">EYLEM</div>
+            <div id="hudActiveAction" class="text-xs sm:text-sm font-black text-white leading-tight mt-0.5">Kılıç Çarpıştır</div>
+            <div id="hudActiveMoveTag" class="text-[10px] font-mono text-cyan-300 font-bold mt-0.5">💪 Şınav</div>
+          </div>
+        </div>
+
+        <!-- CENTER ENTITY / LIVING-WORLD VISUAL -->
+        <div class="absolute inset-0 flex flex-col items-center justify-center z-20 pointer-events-none pt-3 pb-24">
+          <div id="sceneSpeechBubble" class="mb-2 px-3.5 py-1.5 rounded-2xl bg-[#0d0f17]/90 border theme-border text-xs sm:text-sm font-bold text-white shadow-xl text-center max-w-[86%] transition-all duration-200">
+            "İlk engeli aş!"
+          </div>
+
+          <div id="entityContainer" class="relative w-52 h-52 sm:w-64 sm:h-64 flex items-center justify-center">
+            <div id="entitySvgWrap" class="w-full h-full"></div>
+
+            <!-- Combat Slash SVG (only triggered on combat hits) -->
+            <svg id="slashSvg" class="absolute inset-0 w-full h-full pointer-events-none opacity-0" viewBox="0 0 200 200">
+              <defs>
+                <linearGradient id="slashGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop id="slashStop1" offset="0%" stop-color="#fef08a" />
+                  <stop id="slashStop2" offset="50%" stop-color="#ef4444" />
+                  <stop id="slashStop3" offset="100%" stop-color="#f59e0b" />
+                </linearGradient>
+              </defs>
+              <path d="M 25 165 Q 100 95 175 30" stroke="url(#slashGrad)" stroke-width="11" stroke-linecap="round" fill="none" stroke-dasharray="320" />
+              <path d="M 40 155 Q 105 90 165 40" stroke="#ffffff" stroke-width="4" stroke-linecap="round" fill="none" stroke-dasharray="280" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- BOTTOM PROGRESS & HEALTH CONNECT SHIELD -->
+        <div class="absolute bottom-3 inset-x-3 sm:inset-x-8 z-30">
+          <div class="rpg-card rounded-2xl p-3 sm:p-4 border-white/15 max-w-2xl mx-auto shadow-2xl">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="sceneTypeBadge" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/50 text-amber-300 font-mono text-[10px] font-bold shrink-0">
+                  MİNYON
+                </span>
+                <h2 id="sceneTitle" class="text-sm sm:text-lg font-black text-white truncate">Bronz İskelet</h2>
+              </div>
+              <div class="font-mono text-xs sm:text-sm font-extrabold text-white shrink-0">
+                <span id="phaseProgressText">0 / 12</span>
+              </div>
+            </div>
+
+            <!-- Health Connect Step Journey Shield -->
+            <div class="mb-1.5">
+              <div class="flex justify-between text-[9px] font-mono text-cyan-300 mb-0.5">
+                <span>🛡️ YOLCULUK KALKANI (8000 Adım → x1.5 Ödül)</span>
+                <span><span id="todayStepsHud">0</span> / 8000</span>
+              </div>
+              <div class="w-full h-2 bg-[#0d0f17] rounded-full overflow-hidden border border-cyan-500/40">
+                <div id="stepShieldFill" class="shield-fill h-full rounded-full" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Main Scene Progress / HP Bar -->
+            <div class="relative w-full h-3.5 bg-[#0d0f17] rounded-full overflow-hidden border border-white/20 p-0.5">
+              <div id="sceneBarFill" class="bar-fill relative h-full rounded-full" style="width: 100%"></div>
+            </div>
+
+            <div class="flex justify-between items-center mt-1.5 text-[10px] font-mono text-slate-300">
+              <span id="sceneNarrativeHint" class="truncate">Kamerayı aç ve hamleni yap.</span>
+              <span id="stepMultiplierTag" class="text-amber-300 shrink-0 ml-2">x1.0 Bütçe</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BELOW STAGE: CAMERA + HEALTH CONNECT + OPTIONAL TEST BAR -->
+      <div class="max-w-4xl mx-auto px-3 sm:px-5 pt-3.5 space-y-3">
+        <!-- Test Mode Quick Bar (Hidden by default, enabled from Settings) -->
+        <div id="stageTestBar" class="hidden rpg-card rounded-2xl p-3 border-amber-500/40 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-mono text-amber-300 font-bold">🛠️ TEST MODU AKTİF</span>
+          <div class="flex gap-1.5">
+            <button onclick="registerRepetition(false)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-white">+1 Tekrar</button>
+            <button onclick="registerRepetition(true)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-amber-600/30 border border-amber-400 text-xs font-bold text-amber-200">💥 Kritik</button>
+            <button onclick="completePhaseInstantTest()" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-emerald-600/30 border border-emerald-400 text-xs font-bold text-emerald-200">⏭️ Fazı Geç</button>
+          </div>
+        </div>
+
+        <div class="rpg-card rounded-2xl p-4 border-cyan-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-[10px] font-mono text-cyan-300 uppercase tracking-wider">Kamera AI Takibi • Wake Lock</div>
+            <div id="activeActionInstruction" class="text-sm font-extrabold text-white mt-0.5">
+              Eylem: Kılıç Çarpıştır (Şınav)
+            </div>
+          </div>
+          <button onclick="toggleCamera()" id="mainCamBtn" class="rpg-btn px-4 py-3 rounded-xl text-xs sm:text-sm font-black bg-cyan-600 hover:bg-cyan-500 text-white shrink-0 shadow-lg">
+            ▶ Kamerayı Başlat
+          </button>
+        </div>
+        <p id="cameraErrorMsg" class="hidden text-xs text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-xl p-2.5"></p>
+
+        <div class="rpg-card rounded-2xl p-3.5 border-white/10 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-white">👟 Google Fit / Health Connect</div>
+            <div id="healthBridgeStatus" class="text-[11px] text-slate-400 truncate">Açılışta otomatik senkronize edilir.</div>
+          </div>
+          <button onclick="syncStepsFromHealthConnect(false)" class="rpg-btn px-3 py-2 rounded-xl bg-emerald-600/25 border border-emerald-500/50 text-emerald-200 font-bold text-xs shrink-0">
+            🔄 Fit'ten Çek
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: HARİTA (60 GÜNLÜK KAMPANYA & FAZ ÖNİZLEME)         -->
+    <!-- ========================================================= -->
+    <section id="tab-map" class="hidden max-w-3xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+      <div class="rpg-card rounded-2xl p-4 border theme-border flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[10px] font-mono uppercase tracking-wider theme-text">4 Mitolojik Bölge • 60 Gün</div>
+          <h1 class="text-lg font-black text-white">Aktif Gün: <span id="mapCurrentDayLabel">1</span> / 60</h1>
+          <p class="text-xs text-slate-400 mt-0.5">Savaş, Görev Nesnesi ve 7 Yaşayan Dünya olayı dengeli ilerler.</p>
+        </div>
+        <button onclick="enterDay(state.unlockedDayIndex)" class="rpg-btn shrink-0 px-3.5 py-2.5 rounded-xl font-black text-xs text-white shadow-lg" style="background: linear-gradient(90deg, var(--t-primary), var(--t-accent));">
+          ⚔️ Güne Gir
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="regionFilterBar"></div>
+      <div id="campaignDaysGrid" class="space-y-2.5 pb-6"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: DÜKKÂN (KEYFİ BÜTÇE ÖDÜLLERİ)                      -->
+    <!-- ========================================================= -->
+    <section id="tab-shop" class="hidden max-w-3xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+      <div class="rpg-card rounded-2xl p-5 border-amber-500/40 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-[10px] font-mono uppercase tracking-wider text-amber-300">GERÇEK HAYAT KEYFİ BÜTÇE</div>
+          <div class="text-3xl font-mono font-black text-white mt-0.5">
+            🪙 <span id="shopGoldBal">0</span> <span class="text-lg text-emerald-400">(≈ <span id="shopTlBal">0.0</span> ₺)</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Hem savaşlarda hem huzurlu olaylarda kazandığın altınları burada harca.</p>
+        </div>
+        <div class="bg-[#0d0f17] border border-white/10 rounded-xl p-2.5 text-xs font-mono">
+          <div class="text-slate-400 mb-1">KUR (Altın = 1 ₺)</div>
+          <div class="flex items-center gap-1.5">
+            <input id="goldRateInput" type="number" min="1" value="10" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white text-center" />
+            <button onclick="saveGoldRate()" class="rpg-btn px-2.5 py-1 rounded-lg bg-amber-600 text-white font-bold">Ayarla</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rpg-card rounded-2xl p-4 border-white/10">
+        <h3 class="text-sm font-black text-white mb-3">☕ Keyfi Harcama Ödülleri</h3>
+        <div id="shopItemsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <div class="rpg-card rounded-2xl p-4 border-emerald-500/25">
+        <h3 class="text-sm font-black text-white mb-2">➕ Kendi Ödülünü Ekle</h3>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="newRewardName" type="text" maxlength="32" placeholder="Örn: Kahve, Sinema..." class="flex-1 bg-[#0d0f17] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <input id="newRewardCost" type="number" min="5" placeholder="Altın" class="w-full sm:w-24 bg-[#0d0f17] border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white" />
+          <button onclick="addCustomReward()" class="rpg-btn px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">Ekle</button>
+        </div>
+      </div>
+
+      <div class="rpg-card rounded-2xl p-4 border-white/10">
+        <h3 class="text-sm font-black text-white mb-2">🧾 Harcama Geçmişi</h3>
+        <div id="purchaseHistoryList" class="space-y-1.5 max-h-48 overflow-y-auto text-xs font-mono"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: ARENA (HAFTALIK DİSİPLİN & GEÇMİŞ)                 -->
+    <!-- ========================================================= -->
+    <section id="tab-arena" class="hidden max-w-3xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+      <div class="rpg-card rounded-2xl p-5 border-cyan-500/35">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <div class="text-[10px] font-mono text-cyan-300 uppercase">HAFTALIK DİSİPLİN ÖZETİ</div>
+            <h2 class="text-base font-black text-white">📊 Performans & Form İstatistikleri</h2>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-orange-500/20 border border-orange-500/40 text-orange-300 font-mono text-xs font-bold">🔥 <span id="statStreak">1</span> Gün Seri</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center font-mono">
+          <div class="bg-[#0d0f17] border border-white/10 rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">TOPLAM TEKRAR</div>
+            <div id="statTotalReps" class="text-lg font-black text-white mt-0.5">0</div>
+          </div>
+          <div class="bg-[#0d0f17] border border-white/10 rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">KRİTİK FORM</div>
+            <div id="statCritPct" class="text-lg font-black text-emerald-400 mt-0.5">%0</div>
+          </div>
+          <div class="bg-[#0d0f17] border border-white/10 rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">TOPLAM BÜTÇE</div>
+            <div id="statTotalEarned" class="text-lg font-black text-amber-300 mt-0.5">0🪙</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rpg-card rounded-2xl p-5 border-white/10">
+        <h3 class="text-sm font-black text-white mb-2.5">📜 Son Tamamlanan Sahneler</h3>
+        <div id="workoutHistoryList" class="space-y-2 max-h-72 overflow-y-auto text-xs font-mono"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 5: AYARLAR (KONFOR, BİLDİRİM, TEST MODU, YEDEKLEME)   -->
+    <!-- ========================================================= -->
+    <section id="tab-settings" class="hidden max-w-4xl mx-auto px-3 sm:px-5 pt-4 grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- Native Comfort Toggles -->
+      <div class="rpg-card rounded-2xl p-5 border-cyan-500/30 space-y-3">
+        <h2 class="text-base font-black text-white">📱 Konfor & Geri Bildirim</h2>
+        <label class="flex items-center justify-between text-xs text-slate-200 cursor-pointer">
+          <span>🔆 Antrenmanda Ekranı Açık Tut (Wake Lock)</span>
+          <input id="optWakeLock" type="checkbox" onchange="saveComfortOptions()" class="w-4 h-4 accent-cyan-500">
+        </label>
+        <label class="flex items-center justify-between text-xs text-slate-200 cursor-pointer">
+          <span>📳 Titreşim / Haptik Geri Bildirim</span>
+          <input id="optHaptics" type="checkbox" onchange="saveComfortOptions()" class="w-4 h-4 accent-cyan-500">
+        </label>
+        <label class="flex items-center justify-between text-xs text-slate-200 cursor-pointer">
+          <span>🗣️ Akıllı Türkçe Sesli Koç</span>
+          <input id="optVoice" type="checkbox" onchange="saveComfortOptions()" class="w-4 h-4 accent-cyan-500">
+        </label>
+      </div>
+
+      <!-- Daily Notification Time Picker -->
+      <div class="rpg-card rounded-2xl p-5 border-amber-500/35 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-black text-white">🔔 Günlük Hatırlatma Saati</h2>
+          <input id="notifEnabledToggle" type="checkbox" onchange="saveNotificationSettings()" class="w-4 h-4 accent-amber-500">
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="notifTimeInput" type="time" value="20:30" onchange="saveNotificationSettings()" class="flex-1 bg-[#0d0f17] border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white" />
+          <button onclick="sendTestNotification()" class="rpg-btn px-3.5 py-2 rounded-xl bg-amber-600/25 border border-amber-400/50 text-amber-200 font-bold text-xs">Test Et</button>
+        </div>
+        <div id="notifStatusText" class="text-[11px] font-mono text-slate-400">Bildirim kapalı.</div>
+      </div>
+
+      <!-- Developer / Test Mode Toggle -->
+      <div class="rpg-card rounded-2xl p-5 border-rose-500/30 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-black text-white">🛠️ Geliştirici / Test Modu</h2>
+            <p class="text-[11px] text-slate-400">Açıldığında Sahne altında hızlı tekrar & faz geçme çubuğu görünür.</p>
+          </div>
+          <input id="optTestMode" type="checkbox" onchange="saveComfortOptions()" class="w-5 h-5 accent-amber-500">
+        </div>
+        <div class="flex gap-2">
+          <input id="stepsInput" type="number" min="0" step="500" placeholder="Manuel adım (Örn: 8200)" class="flex-1 bg-[#0d0f17] border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white" />
+          <button onclick="updateDailyStepsManual()" class="rpg-btn px-3.5 py-2 rounded-xl bg-cyan-600 text-white font-bold text-xs">Adım Gir</button>
+        </div>
+      </div>
+
+      <!-- JSON Backup & Reset -->
+      <div class="rpg-card rounded-2xl p-5 border-white/10 space-y-3">
+        <h2 class="text-base font-black text-white">💾 JSON Yedekleme & Sıfırlama</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="downloadBackupJson()" class="rpg-btn py-2.5 rounded-xl bg-cyan-600/25 border border-cyan-400/50 text-cyan-200 font-bold text-xs">⬇️ JSON İndir</button>
+          <label class="rpg-btn py-2.5 rounded-xl bg-emerald-600/25 border border-emerald-400/50 text-emerald-200 font-bold text-xs text-center cursor-pointer">
+            ⬆️ JSON Yükle
+            <input type="file" accept=".json" onchange="importBackupFile(event)" class="hidden" />
+          </label>
+        </div>
+        <button onclick="requestResetStep()" id="resetGameBtn" class="rpg-btn w-full py-2 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-200 font-bold text-xs">🗑️ Tüm İlerlemeyi Sıfırla</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 5 Bottom Navigation Tabs -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 rpg-card border-t border-white/10 px-1.5 py-2">
+    <div class="max-w-xl mx-auto grid grid-cols-5 gap-1">
+      <button onclick="openTab('scene')" id="nav-scene" class="rpg-btn py-1.5 rounded-xl text-[10px] font-bold flex flex-col items-center gap-0.5 bg-white/10 text-white border theme-border">
+        <span class="text-base">⚔️</span><span>Sahne</span>
+      </button>
+      <button onclick="openTab('map')" id="nav-map" class="rpg-btn py-1.5 rounded-xl text-[10px] font-bold flex flex-col items-center gap-0.5 bg-slate-900/60 text-slate-400 border border-transparent">
+        <span class="text-base">🗺️</span><span>Harita</span>
+      </button>
+      <button onclick="openTab('shop')" id="nav-shop" class="rpg-btn py-1.5 rounded-xl text-[10px] font-bold flex flex-col items-center gap-0.5 bg-slate-900/60 text-slate-400 border border-transparent">
+        <span class="text-base">☕</span><span>Dükkân</span>
+      </button>
+      <button onclick="openTab('arena')" id="nav-arena" class="rpg-btn py-1.5 rounded-xl text-[10px] font-bold flex flex-col items-center gap-0.5 bg-slate-900/60 text-slate-400 border border-transparent">
+        <span class="text-base">🏆</span><span>Arena</span>
+      </button>
+      <button onclick="openTab('settings')" id="nav-settings" class="rpg-btn py-1.5 rounded-xl text-[10px] font-bold flex flex-col items-center gap-0.5 bg-slate-900/60 text-slate-400 border border-transparent">
+        <span class="text-base">⚙️</span><span>Ayarlar</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================
+    // 1. BIOMES, PASSIVES & LIVING-WORLD SVG RENDERER (v5.3)
+    // =========================================================
+    const REGIONS = [
+      {
+        id: 'greek', name: 'Girit Labirenti', icon: '🏛️', passive: 'Labirent Yankısı', pIcon: '🧵',
+        theme: { primary: '#f59e0b', secondary: '#b45309', accent: '#ef4444', glow: 'rgba(245,158,11,0.24)', glow2: 'rgba(239,68,68,0.16)', bgTop: '#1c140d', bgBot: '#0d0f17' }
+      },
+      {
+        id: 'egypt', name: 'Mısır Çölü', icon: '🏜️', passive: 'Güneşin Terazisi', pIcon: '☀️',
+        theme: { primary: '#eab308', secondary: '#ca8a04', accent: '#f97316', glow: 'rgba(234,179,8,0.24)', glow2: 'rgba(249,115,22,0.16)', bgTop: '#241809', bgBot: '#0d0f17' }
+      },
+      {
+        id: 'norse', name: 'İskandinav Fiyortları', icon: '❄️', passive: 'Rün Zinciri', pIcon: '❄️',
+        theme: { primary: '#38bdf8', secondary: '#0284c7', accent: '#818cf8', glow: 'rgba(56,189,248,0.25)', glow2: 'rgba(129,140,248,0.16)', bgTop: '#0a1929', bgBot: '#0d0f17' }
+      },
+      {
+        id: 'chaos', name: 'Kaos Yanardağı', icon: '🌋', passive: 'Titan İradesi', pIcon: '🌋',
+        theme: { primary: '#a855f7', secondary: '#ec4899', accent: '#f43f5e', glow: 'rgba(168,85,247,0.28)', glow2: 'rgba(244,63,94,0.18)', bgTop: '#1e0b26', bgBot: '#0d0f17' }
+      }
+    ];
+
+    const MOVE_META = {
+      pushup: { label: 'Şınav', icon: '💪' },
+      squat: { label: 'Squat', icon: '🦵' },
+      situp: { label: 'Mekik', icon: '🔥' },
+      plank: { label: 'Plank', icon: '🛡️' }
+    };
+
+    /**
+     * Renders 3 Categories of Interactive SVGs:
+     * 1) 7 Non-Combat Living-World Events (Warm progress & celebratory finish)
+     * 2) Diegetic Physical Obstacles (Moving boulder, opening gate)
+     * 3) Articulated Combat Enemies & Multi-Phase Bosses (3-stage visual damage)
+     */
+    function getSceneSvg(modelId, progressRatio = 0, phaseIndex = 0) {
+      const p = Math.max(0, Math.min(1, progressRatio));
+      const rem = 1 - p;
+      const showCracks = rem <= 0.65;
+      const stageClass = rem < 0.30 ? 'stage-shattered' : (rem <= 0.65 ? 'stage-cracked' : 'stage-intact');
+      const enraged = phaseIndex >= 1;
+
+      // ---------------------------------------------------------
+      // 1) 7 LIVING-WORLD NON-COMBAT EVENTS (NO ENEMY DYING!)
+      // ---------------------------------------------------------
+      if (modelId === 'life_fishing') {
+        const rodBend = Math.round(p * 18);
+        const bobberY = 166 + Math.sin(p * Math.PI * 6) * 5;
+        const fishX = 36 + p * 84;
+        const fishLeap = p >= 0.98 ? -42 : 0;
+        return `<svg viewBox="0 0 240 240" class="w-full h-full">
+          <!-- Water Surface & Ripples -->
+          <rect x="18" y="158" width="204" height="58" rx="14" fill="#0c4a6e" opacity="0.65"/>
+          <path class="svg-ripple" d="M34 176 Q74 168 114 176 T194 176" stroke="#38bdf8" stroke-width="2.5" fill="none"/>
+          <path class="svg-ripple" style="animation-delay:0.8s" d="M48 194 Q88 188 128 194 T202 194" stroke="#7dd3fc" stroke-width="2" fill="none"/>
+          <!-- Dock Post -->
+          <rect x="186" y="130" width="22" height="72" rx="4" fill="#78350f" stroke="#b45309" stroke-width="2"/>
+          <!-- Bending Fishing Rod -->
+          <path d="M196 138 Q${148 - rodBend} ${56 + rodBend} ${118 - rodBend * 0.4} ${66 + rodBend * 1.4}" stroke="#d97706" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <!-- Fishing Line -->
+          <line x1="${118 - rodBend * 0.4}" y1="${66 + rodBend * 1.4}" x2="120" y2="${bobberY}" stroke="#e2e8f0" stroke-width="1.8" stroke-dasharray="3 2"/>
+          <!-- Bobber -->
+          <circle cx="120" cy="${bobberY}" r="6.5" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>
+          <!-- Approaching / Leaping Mythic Fish -->
+          <g style="transition: transform 0.3s ease; transform: translate(${fishX - 120}px, ${fishLeap}px);">
+            <ellipse cx="120" cy="184" rx="22" ry="10" fill="${p >= 0.98 ? '#34d399' : '#38bdf8'}" stroke="#fef08a" stroke-width="2" opacity="${0.45 + p * 0.55}"/>
+            <polygon points="98,184 84,174 84,194" fill="${p >= 0.98 ? '#10b981' : '#0284c7'}"/>
+            <circle cx="132" cy="181" r="2.2" fill="#0d0f17"/>
+          </g>
+        </svg>`;
+      }
+
+      if (modelId === 'life_council') {
+        const s1 = p >= 0.28, s2 = p >= 0.62, s3 = p >= 0.92;
+        return `<svg viewBox="0 0 240 240" class="w-full h-full">
+          <!-- Council Chamber Arch -->
+          <path d="M36 196 L36 86 Q120 26 204 86 L204 196" fill="#161b29" stroke="#f59e0b" stroke-width="3" opacity="0.8"/>
+          <!-- 3 Robed Elders -->
+          ${[
+            { x: 68, active: s1 },
+            { x: 120, active: s2 },
+            { x: 172, active: s3 }
+          ].map(e => `
+            <g>
+              <circle cx="${e.x}" cy="96" r="18" fill="none" stroke="${e.active ? '#34d399' : '#475569'}" stroke-width="3" stroke-dasharray="${e.active ? 'none' : '4 4'}" opacity="${e.active ? 1 : 0.45}"/>
+              <circle cx="${e.x}" cy="96" r="12" fill="#cbd5e1" stroke="#1e293b" stroke-width="2"/>
+              <path d="M${e.x - 18} 166 L${e.x - 12} 114 L${e.x + 12} 114 L${e.x + 18} 166 Z" fill="${e.active ? '#065f46' : '#1e293b'}" stroke="${e.active ? '#34d399' : '#64748b'}" stroke-width="2.5"/>
+            </g>
+          `).join('')}
+          <!-- Approval Seal Table -->
+          <rect x="44" y="166" width="152" height="22" rx="8" fill="#334155" stroke="#f59e0b" stroke-width="2.5"/>
+          <circle cx="68" cy="177" r="5" fill="${s1 ? '#34d399' : '#475569'}"/>
+          <circle cx="120" cy="177" r="5" fill="${s2 ? '#34d399' : '#475569'}"/>
+          <circle cx="172" cy="177" r="5" fill="${s3 ? '#34d399' : '#475569'}"/>
+        </svg>`;
+      }
+
+      if (modelId === 'life_blacksmith') {
+        const bladeColor = p > 0.75 ? '#38bdf8' : (p > 0.4 ? '#f97316' : '#94a3b8');
+        const hammerRot = Math.round(Math.sin(p * Math.PI * 8) * 18);
+        return `<svg viewBox="0 0 240 240" class="w-full h-full">
+          <!-- Anvil -->
+          <path d="M44 146 L196 146 L176 168 L154 168 L164 200 L76 200 L86 168 L64 168 Z" fill="#1e293b" stroke="#64748b" stroke-width="3"/>
+          <!-- Heating Blade -->
+          <polygon points="62,138 172,138 188,130 172,122 62,122" fill="${bladeColor}" stroke="#fef08a" stroke-width="2.5"/>
+          <!-- Hammer -->
+          <g style="transform-origin:158px 86px; transform: rotate(${hammerRot}deg); transition: transform 0.2s ease;">
+            <line x1="158" y1="86" x2="112" y2="112" stroke="#b45309" stroke-width="7" stroke-linecap="round"/>
+            <rect x="96" y="96" width="32" height="20" rx="4" transform="rotate(-28 112 106)" fill="#475569" stroke="#e2e8f0" stroke-width="2"/>
+          </g>
+          <!-- Bright Sparks -->
+          <circle cx="96" cy="118" r="3.5" fill="#fef08a" opacity="${0.3 + p * 0.7}"/>
+          <circle cx="136" cy="112" r="4" fill="#f97316" opacity="${0.3 + p * 0.7}"/>
+          <circle cx="118" cy="96" r="3" fill="#38bdf8" opacity="${p > 0.6 ? 0.95 : 0.2}"/>
+        </svg>`;
+      }
+
+      if (modelId === 'life_campfire') {
+        return `<svg viewBox="0 0 240 240" class="w-full h-full">
+          <!-- Logs & Flame -->
+          <line x1="64" y1="196" x2="176" y2="184" stroke="#78350f" stroke-width="10" stroke-linecap="round"/>
+          <line x1="64" y1="184" x2="176" y2="196" stroke="#92400e" stroke-width="10" stroke-linecap="round"/>
+          <path class="svg-flame" d="M120 132 Q146 162 136 186 Q120 194 104 186 Q94 162 120 132 Z" fill="#f97316"/>
+          <path class="svg-flame" d="M120 148 Q134 166 128 184 Q120 188 112 184 Q106 166 120 148 Z" fill="#fef08a"/>
+          <!-- Bubbling Cauldron -->
+          <path d="M74 114 L166 114 Q168 164 120 166 Q72 164 74 114 Z" fill="#1e293b" stroke="#64748b" stroke-width="3.5"/>
+          <ellipse cx="120" cy="114" rx="46" ry="10" fill="${p > 0.7 ? '#34d399' : '#06b6d4'}" opacity="0.85"/>
+          <!-- Rising Magic Steam -->
+          <circle class="svg-steam" cx="102" cy="96" r="7" fill="#34d399"/>
+          <circle class="svg-steam" style="animation-delay:0.6s" cx="122" cy="86" r="9" fill="#38bdf8"/>
+          <circle class="svg-steam" style="animation-delay:1.2s" cx="140" cy="96" r="6" fill="#fef08a"/>
+        </svg>`;
+      }
+
+      if (modelId === 'life_runes') {
+        return `<svg viewBox="0 0 240 240" class="w-full h-full">
+          ${p >= 0.95 ? `<rect x="108" y="8" width="24" height="62" fill="#38bdf8" opacity="0.55"/>` : ''}
+          <polygon points="78,200 88,58 120,38 152,58 162,200" fill="#1e293b" stroke="#64748b" stroke-width="3.5"/>
+          <path d="M112 80 L128 80 L114 98 L128 98" stroke="${p >= 0.25 ? '#38bdf8' : '#475569'}" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M120 112 L120 138 M108 125 L132 125" stroke="${p >= 0.55 ? '#34d399' : '#475569'}" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <polygon points="120,152 134,174 106,174" fill="none" stroke="${p >= 0.85 ? '#fef08a' : '#475569'}" stroke-width="4"/>
+        </svg>`;
+      }
+
+      if (modelId === 'life_merchant') {
+        const tilt = Math.round(14 - p * 28);
+        return `<svg viewBox="0 0 240 240" class="w-full h-full">
+          <rect x="82" y="192" width="76" height="12" rx="4" fill="#b45309" stroke="#fef08a" stroke-width="2"/>
+          <rect x="115" y="64" width="10" height="128" fill="#d97706"/>
+          <g style="transform-origin:120px 76px; transform: rotate(${tilt}deg); transition: transform 0.28s ease;">
+            <line x1="48" y1="76" x2="192" y2="76" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
+            <!-- Left Pan (Relic) -->
+            <line x1="56" y1="76" x2="44" y2="128" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="56" y1="76" x2="68" y2="128" stroke="#cbd5e1" stroke-width="2"/>
+            <path d="M36 128 Q56 144 76 128 Z" fill="#b45309" stroke="#fef08a" stroke-width="2"/>
+            <!-- Right Pan (Gold Pile) -->
+            <line x1="184" y1="76" x2="172" y2="128" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="184" y1="76" x2="196" y2="128" stroke="#cbd5e1" stroke-width="2"/>
+            <path d="M164 128 Q184 144 204 128 Z" fill="#b45309" stroke="#fef08a" stroke-width="2"/>
+            <circle cx="184" cy="122" r="${5 + p * 6}" fill="#fef08a"/>
+          </g>
+        </svg>`;
+      }
+
+      if (modelId === 'life_beacon') {
+        const flameScale = 0.35 + p * 0.85;
+        return `<svg viewBox="0 0 240 240" class="w-full h-full">
+          <!-- Stone Watchtower -->
+          <polygon points="74,202 88,108 152,108 166,202" fill="#1e293b" stroke="#64748b" stroke-width="3.5"/>
+          <rect x="76" y="96" width="88" height="16" rx="3" fill="#334155" stroke="#f59e0b" stroke-width="2.5"/>
+          <!-- Growing Signal Fire -->
+          <g style="transform-origin:120px 96px; transform: scale(${flameScale}); transition: transform 0.28s ease;">
+            <path class="svg-flame" d="M120 28 Q154 64 144 96 L96 96 Q86 64 120 28 Z" fill="#f97316"/>
+            <path class="svg-flame" d="M120 50 Q138 72 132 96 L108 96 Q102 72 120 50 Z" fill="#fef08a"/>
+          </g>
+        </svg>`;
+      }
+
+      // ---------------------------------------------------------
+      // 2) DIEGETIC PHYSICAL OBSTACLES
+      // ---------------------------------------------------------
+      if (modelId === 'obj_boulder') {
+        const liftY = -(p * 52);
+        return `<svg viewBox="0 0 240 240" class="w-full h-full">
+          <ellipse cx="120" cy="202" rx="${74 - p * 22}" ry="12" fill="#0f172a" opacity="0.75"/>
+          <circle cx="88" cy="${194 - p * 8}" r="4" fill="#f59e0b" opacity="${0.3 + p * 0.7}"/>
+          <circle cx="152" cy="${192 - p * 10}" r="3.5" fill="#fef08a" opacity="${0.3 + p * 0.7}"/>
+          <g style="transition: transform 0.28s ease; transform: translateY(${liftY}px);">
+            <polygon points="62,172 52,126 84,88 148,84 188,122 178,172 132,186 86,184" fill="#334155" stroke="var(--t-primary)" stroke-width="4"/>
+            <path d="M84 88 L112 132 L148 84 M112 132 L86 184" stroke="#64748b" stroke-width="2.5" fill="none"/>
+          </g>
+        </svg>`;
+      }
+
+      if (modelId === 'obj_gate') {
+        const gateLift = -(p * 74);
+        const gearRot = Math.round(p * 360);
+        return `<svg viewBox="0 0 240 240" class="w-full h-full">
+          <rect x="64" y="64" width="112" height="136" rx="6" fill="#fef08a" opacity="${0.15 + p * 0.75}"/>
+          <g style="transform-origin:42px 92px; transform: rotate(${gearRot}deg); transition: transform 0.25s ease;">
+            <circle cx="42" cy="92" r="16" fill="#1e293b" stroke="var(--t-primary)" stroke-width="4" stroke-dasharray="6 4"/>
+          </g>
+          <g style="transform-origin:198px 92px; transform: rotate(${-gearRot}deg); transition: transform 0.25s ease;">
+            <circle cx="198" cy="92" r="16" fill="#1e293b" stroke="var(--t-primary)" stroke-width="4" stroke-dasharray="6 4"/>
+          </g>
+          <g style="transition: transform 0.28s ease; transform: translateY(${gateLift}px);">
+            <rect x="64" y="66" width="112" height="132" rx="4" fill="#1e293b" stroke="var(--t-primary)" stroke-width="4"/>
+            <path d="M84 96 L156 96 M84 132 L156 132 M84 168 L156 168" stroke="#64748b" stroke-width="3"/>
+          </g>
+          <path d="M54 202 L54 54 L186 54 L186 202" fill="none" stroke="#92400e" stroke-width="10"/>
+        </svg>`;
+      }
+
+      // ---------------------------------------------------------
+      // 3) ARTICULATED MULTI-PHASE BOSSES & COMBAT ENEMIES
+      // ---------------------------------------------------------
+      if (modelId.startsWith('boss_')) {
+        const trimFill = enraged ? '#f97316' : 'var(--t-primary)';
+        const eyeFill = enraged ? '#fef08a' : '#ef4444';
+        return `<svg viewBox="0 0 240 240" class="w-full h-full ${stageClass} ${enraged ? 'boss-enraged' : ''}">
+          <circle cx="120" cy="122" r="96" fill="none" stroke="${trimFill}" stroke-width="${enraged ? 4 : 2.5}" stroke-dasharray="12 6" opacity="0.6"/>
+          <g class="svg-sword-arm">
+            <path d="M68 124 L40 152 L54 162 L78 136 Z" fill="#475569" stroke="${trimFill}" stroke-width="2.5"/>
+            <path d="M44 156 L18 68 L38 62 L58 148 Z" fill="${enraged ? '#f97316' : '#cbd5e1'}" stroke="#fef08a" stroke-width="2.5"/>
+          </g>
+          <g class="svg-torso">
+            <path d="M66 120 L174 120 L158 206 L82 206 Z" fill="#1e293b" stroke="${trimFill}" stroke-width="3.5"/>
+            <path d="M96 144 L144 144 M102 166 L138 166" stroke="${eyeFill}" stroke-width="3.5" stroke-linecap="round"/>
+            ${(showCracks || enraged) ? `<path d="M104 128 L122 154 L110 178" stroke="#fef08a" stroke-width="3" fill="none"/>` : ''}
+          </g>
+          <g class="svg-shield-arm">
+            <path d="M156 118 L198 128 L190 184 L168 198 L150 176 Z" fill="#0d0f17" stroke="${trimFill}" stroke-width="3.5"/>
+            <circle cx="173" cy="156" r="10" fill="${eyeFill}"/>
+          </g>
+          <g class="svg-head">
+            <path d="M72 68 Q42 20 96 48 L88 76 Z M168 68 Q198 20 144 48 L152 76 Z" fill="${enraged ? '#f97316' : '#fef3c7'}" stroke="${trimFill}" stroke-width="3"/>
+            <path d="M84 56 L156 56 L146 118 L94 118 Z" fill="#0d0f17" stroke="${trimFill}" stroke-width="3"/>
+            <g class="svg-eyes">
+              <polygon points="96,82 114,88 99,94" fill="${eyeFill}"/>
+              <polygon points="144,82 126,88 141,94" fill="${eyeFill}"/>
+            </g>
+          </g>
+        </svg>`;
+      }
+
+      // Standard Articulated Enemies (Skeleton, Hoplite, Mummy, Jackal, Draugr, Golem)
+      const palettes = {
+        enemy_skeleton: { metal: '#d97706', body: '#e2e8f0', eye: '#ef4444' },
+        enemy_hoplite:  { metal: '#f59e0b', body: '#334155', eye: '#fef08a' },
+        enemy_mummy:    { metal: '#eab308', body: '#d6d3d1', eye: '#34d399' },
+        enemy_jackal:   { metal: '#ca8a04', body: '#1c1917', eye: '#f97316' },
+        enemy_draugr:   { metal: '#38bdf8', body: '#cbd5e1', eye: '#38bdf8' },
+        enemy_golem:    { metal: '#f43f5e', body: '#27272a', eye: '#f97316' }
+      };
+      const pal = palettes[modelId] || palettes.enemy_skeleton;
+      return `<svg viewBox="0 0 240 240" class="w-full h-full ${stageClass}">
+        <g class="svg-sword-arm">
+          <path d="M78 128 L52 152" stroke="${pal.body}" stroke-width="7" stroke-linecap="round"/>
+          <path d="M52 152 L28 84 L39 78 L59 144 Z" fill="#cbd5e1" stroke="${pal.metal}" stroke-width="2.2"/>
+        </g>
+        <g class="svg-torso">
+          <rect x="115" y="114" width="10" height="78" rx="4" fill="${pal.body}" opacity="0.9"/>
+          <path d="M92 128 Q120 136 148 128 M95 144 Q120 152 145 144 M99 160 Q120 166 141 160" stroke="${pal.body}" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+          <path d="M72 118 Q88 106 102 124 L86 138 Z M168 118 Q152 106 138 124 L154 138 Z" fill="${pal.metal}" stroke="#fef08a" stroke-width="2"/>
+          ${showCracks ? `<path d="M108 126 L124 148 L114 166" stroke="#ef4444" stroke-width="2.5" fill="none"/>` : ''}
+        </g>
+        <g class="svg-shield-arm">
+          <circle cx="170" cy="154" r="32" fill="#1e293b" stroke="${pal.metal}" stroke-width="5"/>
+          <circle cx="170" cy="154" r="18" fill="none" stroke="#fef08a" stroke-width="1.5" stroke-dasharray="6 4"/>
+          ${showCracks ? `<path d="M150 136 L172 156 L160 178" stroke="#ef4444" stroke-width="3" fill="none"/>` : ''}
+        </g>
+        <g class="svg-head">
+          <path d="M96 36 Q120 14 144 36 L136 52 L104 52 Z" fill="var(--t-accent)" stroke="#fef08a" stroke-width="2"/>
+          <path d="M88 68 Q88 38 120 38 Q152 38 152 68 L148 76 L92 76 Z" fill="${pal.metal}" stroke="#fef08a" stroke-width="2"/>
+          <path d="M94 74 L146 74 L142 102 L130 116 L110 116 L98 102 Z" fill="${pal.body}" stroke="#64748b" stroke-width="2"/>
+          <g class="svg-eyes">
+            <circle cx="108" cy="86" r="5" fill="#0d0f17"/><circle cx="108" cy="86" r="2.8" fill="${pal.eye}"/>
+            <circle cx="132" cy="86" r="5" fill="#0d0f17"/><circle cx="132" cy="86" r="2.8" fill="${pal.eye}"/>
+          </g>
+        </g>
+      </svg>`;
+    }
+
+    // =========================================================
+    // 2. 60-DAY CAMPAIGN (DAY 1 SHOWCASES COMBAT + FISHING + COUNCIL)
+    // =========================================================
+    const LIVING_EVENTS = [
+      { model: 'life_fishing', title: 'Kıyı İskelesinde Balık Tutma', badge: 'HUZURLU OLAY', move: 'squat', action: 'Oltayı Çek', quote: 'Su dalgalanıyor, dev balık yaklaşıyor!', voiceMid: 'Harika, balık yaklaşıyor!', voiceDone: 'Muhteşem bir av yakaladın!' },
+      { model: 'life_council', title: 'Kadim Konsey Konuşması', badge: 'SOSYAL OLAY', move: 'plank', action: 'Konseyi İkna Et', quote: 'Duruşunla konsey üyelerinin güvenini kazan.', voiceMid: 'Konsey ikna oluyor, duruşunu koru!', voiceDone: 'Konsey seni oy birliğiyle onayladı!' },
+      { model: 'life_blacksmith', title: 'Demircide Silah Dövme', badge: 'ZANAAT OLAYI', move: 'pushup', action: 'Örse Çekiç Vur', quote: 'Her vuruşta çelik daha da parlıyor!', voiceMid: 'Çelik ısınıyor, harika ritim!', voiceDone: 'Efsanevi silahın dövüldü!' },
+      { model: 'life_campfire', title: 'Kamp Ateşi & İksir Demleme', badge: 'KAMP OLAYI', move: 'situp', action: 'Kazanı Karıştır', quote: 'Şifalı buhar yükseliyor, iksir demleniyor.', voiceMid: 'İksir parlıyor, devam et!', voiceDone: 'Güç iksiri hazır!' },
+      { model: 'life_runes', title: 'Kadim Yazıt Çözme', badge: 'GİZEM OLAYI', move: 'plank', action: 'Rünlere Odaklan', quote: 'Taştaki kadim rünler tek tek aydınlanıyor.', voiceMid: 'Rünler parlıyor, odağını bozma!', voiceDone: 'Kadim yazıt tamamen çözüldü!' },
+      { model: 'life_merchant', title: 'Kervan Pazarlığı', badge: 'TİCARET OLAYI', move: 'squat', action: 'Teraziyi Dengele', quote: 'Altın terazi senin lehine dönüyor!', voiceMid: 'Harika pazarlık, terazi dengeleniyor!', voiceDone: 'Kârlı bir anlaşma yaptın!' },
+      { model: 'life_beacon', title: 'Gözcü Feneri Yakma', badge: 'KEŞİF OLAYI', move: 'pushup', action: 'Ateşi Harla', quote: 'İşaret ateşi ufku aydınlatıyor!', voiceMid: 'Alevler yükseliyor, devam!', voiceDone: 'Gözcü feneri gökyüzünü aydınlattı!' }
+    ];
+
+    const CAMPAIGN_60 = (function build60Days() {
+      const biomeData = [
+        { rIdx: 0, boss: { model: 'boss_minotaur', name: 'Labirent Minotoru' }, enemies: [{ model: 'enemy_skeleton', name: 'Bronz İskelet' }, { model: 'enemy_hoplite', name: 'Kalkanlı Hoplit' }] },
+        { rIdx: 1, boss: { model: 'boss_anubis', name: 'Firavun Anubis' }, enemies: [{ model: 'enemy_mummy', name: 'Kum Mumyası' }, { model: 'enemy_jackal', name: 'Çakal Muhafız' }] },
+        { rIdx: 2, boss: { model: 'boss_jotunn', name: 'Buz Devi Jötunn' }, enemies: [{ model: 'enemy_draugr', name: "Buz Draugr'u" }, { model: 'enemy_hoplite', name: 'Runik Muhafız' }] },
+        { rIdx: 3, boss: { model: 'boss_kronos', name: 'Kaos Titanı Kronos' }, enemies: [{ model: 'enemy_golem', name: 'Lav Golemi' }, { model: 'enemy_jackal', name: 'Gölge Şövalyesi' }] }
+      ];
+
+      const days = [];
+      let dayNum = 1;
+      for (const b of biomeData) {
+        for (let i = 0; i < 15; i++) {
+          const day = dayNum++;
+          const prog = 1 + (day - 1) * 0.014;
+          const isBoss = (i === 4 || i === 9 || i === 14);
+
+          let phases = [];
+          if (day === 1) {
+            // DAY 1 SHOWCASE: Combat -> Fishing -> Council
+            phases = [
+              { kind: 'combat', model: 'enemy_skeleton', title: 'Bronz İskelet', badge: 'MİNYON', move: 'pushup', target: 10, action: 'Kılıç Çarpıştır', quote: 'İlk engeli aş!' },
+              { kind: 'peaceful', ...LIVING_EVENTS[0], target: 10 },
+              { kind: 'peaceful', ...LIVING_EVENTS[1], title: 'Girit Konseyi Konuşması', target: 20 }
+            ];
+          } else if (isBoss) {
+            const peacefulAfter = LIVING_EVENTS[(day + 2) % LIVING_EVENTS.length];
+            phases = [
+              { kind: 'combat', model: b.boss.model, title: `${b.boss.name} (Faz 1)`, badge: 'BOSS • FAZ 1', move: 'pushup', target: Math.round(12 * prog), action: 'Zırhı Parçala', quote: 'İlk dalgama dayan!' },
+              { kind: 'combat', model: b.boss.model, title: `${b.boss.name} (Faz 2: Öfke)`, badge: 'BOSS • FAZ 2', move: 'squat', target: Math.round(13 * prog), action: 'Öfkeyi Kır', quote: 'Gerçek gücümü gör!' },
+              { kind: 'peaceful', ...peacefulAfter, target: peacefulAfter.move === 'plank' ? Math.round(25 * prog) : Math.round(10 * prog) }
+            ];
+          } else {
+            const en = b.enemies[i % b.enemies.length];
+            const ev1 = LIVING_EVENTS[day % LIVING_EVENTS.length];
+            const ev2 = LIVING_EVENTS[(day + 3) % LIVING_EVENTS.length];
+            const obs = i % 2 === 0
+              ? { kind: 'obstacle', model: 'obj_boulder', title: 'Dev Kaya', badge: 'GÖREV NESNESİ', move: 'squat', target: Math.round(11 * prog), action: 'Kayayı Kaldır', quote: 'Her squat kayayı yukarı kaldırır!' }
+              : { kind: 'obstacle', model: 'obj_gate', title: 'Ağır Labirent Kapısı', badge: 'GÖREV NESNESİ', move: 'pushup', target: Math.round(11 * prog), action: 'Zinciri Çek', quote: 'Dişliler dönüyor, kapı açılıyor!' };
+
+            if (i % 3 === 0) {
+              phases = [
+                { kind: 'combat', model: en.model, title: en.name, badge: 'MİNYON', move: 'pushup', target: Math.round(11 * prog), action: 'Kılıç Çarpıştır', quote: 'Gardını al!' },
+                { kind: 'peaceful', ...ev1, target: ev1.move === 'plank' ? Math.round(25 * prog) : Math.round(11 * prog) }
+              ];
+            } else if (i % 3 === 1) {
+              phases = [
+                obs,
+                { kind: 'peaceful', ...ev1, target: ev1.move === 'plank' ? Math.round(25 * prog) : Math.round(11 * prog) }
+              ];
+            } else {
+              phases = [
+                { kind: 'peaceful', ...ev1, target: ev1.move === 'plank' ? Math.round(22 * prog) : Math.round(10 * prog) },
+                { kind: 'combat', model: en.model, title: en.name, badge: 'ELİT MUHAFIZ', move: 'situp', target: Math.round(12 * prog), action: 'Mührü Kır', quote: 'Sınavın devam ediyor!' },
+                { kind: 'peaceful', ...ev2, target: ev2.move === 'plank' ? Math.round(22 * prog) : Math.round(10 * prog) }
+              ];
+            }
+          }
+
+          days.push({
+            day, rIdx: b.rIdx,
+            name: isBoss ? b.boss.name : phases[0].title,
+            goldReward: isBoss ? 65 : 40,
+            xpReward: isBoss ? 110 : 70,
+            phases
+          });
+        }
+      }
+      return days;
+    })();
+
+    const DEFAULT_SHOP = [
+      { id: 's1', name: 'Evde Filtre Kahve / Çay', cost: 20, icon: '☕' },
+      { id: 's2', name: '1 Saat Oyun / Keyif', cost: 80, icon: '🎮' },
+      { id: 's3', name: 'Dışarıdan Özel Kahve', cost: 100, icon: '🧋' },
+      { id: 's4', name: 'Hafta Sonu Ödülü', cost: 400, icon: '🎬' }
+    ];
+
+    // =========================================================
+    // 3. STATE & PERSISTENCE
+    // =========================================================
+    const STORAGE_KEY = 'boss_avi_rpg_v53_state';
+    let state = loadState();
+    let selectedMapRegion = 0;
+    let audioCtx = null, soundEnabled = true;
+
+    function getTodayStr() { return new Date().toISOString().split('T')[0]; }
+
+    function createInitialState() {
+      return {
+        level: 1, xp: 0, xpNeeded: 100,
+        gold: 0, totalGoldEarned: 0, goldRate: 10,
+        streak: 1, lastActiveDate: getTodayStr(),
+        unlockedDayIndex: 0, activeDayIndex: 0, activePhaseIndex: 0, phaseProgress: 0,
+        completedDays: [], history: [],
+        totalReps: 0, totalCrits: 0, critStreak: 0,
+        dailySteps: 0, dailyStepsDate: getTodayStr(),
+        optWakeLock: true, optHaptics: true, optVoice: true, optTestMode: false,
+        notifEnabled: false, notifTime: '20:30',
+        calibration: { pushup: { down: 115, up: 150 }, squat: { down: 120, up: 155 }, situp: { down: 110, up: 140 } },
+        shopItems: JSON.parse(JSON.stringify(DEFAULT_SHOP)),
+        purchases: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        const p = { ...createInitialState(), ...JSON.parse(raw) };
+        const today = getTodayStr();
+        if (p.dailyStepsDate !== today) { p.dailySteps = 0; p.dailyStepsDate = today; }
+        if (p.lastActiveDate && p.lastActiveDate !== today) {
+          const diff = Math.floor((new Date(today) - new Date(p.lastActiveDate)) / 86400000);
+          if (diff === 1) p.streak = (p.streak || 1) + 1;
+          else if (diff > 1) p.streak = 1;
+          p.lastActiveDate = today;
+        }
+        return p;
+      } catch (e) { return createInitialState(); }
+    }
+
+    function saveState() {
+      state.lastActiveDate = getTodayStr();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // =========================================================
+    // 4. BIOME PARTICLES, AUDIO, HAPTICS, WAKE LOCK & VOICE
+    // =========================================================
+    const bgParticles = [];
+    let bgParticleRegion = -1;
+
+    function initBgParticles(rIdx) {
+      bgParticleRegion = rIdx;
+      const c = document.getElementById('bgParticleCanvas');
+      if (!c) return;
+      c.width = c.offsetWidth || window.innerWidth;
+      c.height = c.offsetHeight || 500;
+      bgParticles.length = 0;
+      for (let i = 0; i < 30; i++) bgParticles.push(makeBgParticle(rIdx, c.width, c.height, true));
+    }
+
+    function makeBgParticle(rIdx, w, h, rnd) {
+      if (rIdx === 0) return { x: Math.random() * w, y: rnd ? Math.random() * h : h + 10, vx: (Math.random() - 0.5) * 0.5, vy: -(0.5 + Math.random()), size: 1.5 + Math.random() * 2.2, alpha: 0.35 + Math.random() * 0.5, color: '#f59e0b' };
+      if (rIdx === 1) return { x: rnd ? Math.random() * w : -10, y: Math.random() * h, vx: 0.9 + Math.random() * 1.4, vy: (Math.random() - 0.5) * 0.3, size: 1.3 + Math.random() * 2, alpha: 0.3 + Math.random() * 0.4, color: '#fde047' };
+      if (rIdx === 2) return { x: Math.random() * w, y: rnd ? Math.random() * h : -10, vx: (Math.random() - 0.5) * 0.6, vy: 0.5 + Math.random() * 1, size: 1.8 + Math.random() * 2.5, alpha: 0.4 + Math.random() * 0.5, color: '#e0f2fe' };
+      return { x: Math.random() * w, y: rnd ? Math.random() * h : h + 10, vx: (Math.random() - 0.5) * 0.8, vy: -(0.7 + Math.random() * 1.3), size: 1.8 + Math.random() * 2.4, alpha: 0.4 + Math.random() * 0.5, color: '#f43f5e' };
+    }
+
+    function animateBgParticles() {
+      const c = document.getElementById('bgParticleCanvas');
+      if (c && !cameraActive) {
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, c.width, c.height);
+        for (let i = 0; i < bgParticles.length; i++) {
+          const p = bgParticles[i];
+          p.x += p.vx; p.y += p.vy;
+          if (p.y < -15 || p.y > c.height + 15 || p.x < -15 || p.x > c.width + 15) bgParticles[i] = makeBgParticle(bgParticleRegion, c.width, c.height, false);
+          ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+      requestAnimationFrame(animateBgParticles);
+    }
+
+    let wakeLockSentinel = null;
+    async function requestWakeLock() {
+      if (!state.optWakeLock || !('wakeLock' in navigator)) return;
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        document.getElementById('wakeLockBadge').classList.remove('hidden');
+        wakeLockSentinel.addEventListener('release', () => document.getElementById('wakeLockBadge').classList.add('hidden'));
+      } catch (e) {}
+    }
+    async function releaseWakeLock() {
+      if (wakeLockSentinel) { try { await wakeLockSentinel.release(); } catch (e) {} wakeLockSentinel = null; }
+      document.getElementById('wakeLockBadge').classList.add('hidden');
+    }
+
+    function triggerHaptic(type) {
+      if (!state.optHaptics || !('vibrate' in navigator)) return;
+      try {
+        if (type === 'complete') navigator.vibrate([50, 50, 80, 50, 120]);
+        else if (type === 'crit') navigator.vibrate([55, 35, 100]);
+        else navigator.vibrate(30);
+      } catch (e) {}
+    }
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function toggleSound() { soundEnabled = !soundEnabled; document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊' : '🔇'; }
+    function toggleVoice() { state.optVoice = !state.optVoice; saveState(); document.getElementById('voiceToggleBtn').textContent = state.optVoice ? '🗣️' : '🤫'; }
+    function speakTr(text) {
+      if (!state.optVoice || !('speechSynthesis' in window)) return;
+      try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'tr-TR'; u.rate = 1.1; window.speechSynthesis.speak(u); } catch (e) {}
+    }
+
+    function playStepSound(isPeaceful, isCrit) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        if (isPeaceful) {
+          o.type = 'sine';
+          o.frequency.setValueAtTime(isCrit ? 523.25 : 392, now);
+          o.frequency.exponentialRampToValueAtTime(isCrit ? 783.99 : 523.25, now + 0.18);
+          g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.24);
+        } else {
+          o.type = isCrit ? 'sawtooth' : 'triangle';
+          o.frequency.setValueAtTime(isCrit ? 150 : 115, now);
+          o.frequency.exponentialRampToValueAtTime(32, now + (isCrit ? 0.3 : 0.15));
+          g.gain.setValueAtTime(isCrit ? 0.34 : 0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.34);
+        }
+      } catch (e) {}
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const s = { info: 'bg-slate-900/95 border-cyan-500/50 text-cyan-200', success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200', danger: 'bg-rose-950/95 border-rose-500/50 text-rose-200', gold: 'bg-amber-950/95 border-amber-500/50 text-amber-200' };
+      el.className = `pointer-events-auto border rounded-xl px-3.5 py-2 text-xs font-semibold shadow-xl backdrop-blur ${s[type] || s.info}`;
+      el.textContent = msg; c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2600);
+    }
+
+    // =========================================================
+    // 5. HEALTH CONNECT & NOTIFICATIONS
+    // =========================================================
+    async function syncStepsFromHealthConnect(silent = false) {
+      const plugin = window.Capacitor?.Plugins?.HealthConnectSteps;
+      if (plugin) {
+        document.getElementById('healthBridgeStatus').textContent = 'Android APK • Health Connect bağlı.';
+        try {
+          const res = await plugin.getTodaySteps();
+          if (res && typeof res.steps === 'number') {
+            applyDailySteps(res.steps);
+            if (!silent) showToast(`👟 Health Connect: ${res.steps} adım çekildi!`, 'success');
+          }
+        } catch (e) { if (!silent) showToast('Health Connect izni bekleniyor.', 'info'); }
+      } else if (!silent) {
+        showToast('Tarayıcı modundasın. Ayarlar sekmesinden adımını elle girebilirsin.', 'info');
+      }
+    }
+
+    function updateDailyStepsManual() {
+      const val = parseInt(document.getElementById('stepsInput').value, 10);
+      if (isNaN(val) || val < 0) return showToast('Geçerli bir adım sayısı gir.', 'danger');
+      applyDailySteps(val);
+      document.getElementById('stepsInput').value = '';
+    }
+
+    function applyDailySteps(steps) {
+      const prev = state.dailySteps || 0;
+      state.dailySteps = steps;
+      state.dailyStepsDate = getTodayStr();
+      if (prev < 8000 && steps >= 8000) {
+        showToast('🛡️ 8.000 Adım Kalkanı Kırıldı! Keyfi Bütçe x1.5!', 'gold');
+        speakTr('Sekiz bin adım tamamlandı, kalkan kırıldı!');
+      }
+      saveState(); renderScene();
+    }
+
+    async function saveNotificationSettings() {
+      state.notifEnabled = document.getElementById('notifEnabledToggle').checked;
+      state.notifTime = document.getElementById('notifTimeInput').value || '20:30';
+      saveState();
+      const statusEl = document.getElementById('notifStatusText');
+      if (!state.notifEnabled) { statusEl.textContent = 'Bildirim kapalı.'; return; }
+      const [hh, mm] = state.notifTime.split(':').map(Number);
+      if (window.Capacitor?.Plugins?.LocalNotifications) {
+        try {
+          await window.Capacitor.Plugins.LocalNotifications.requestPermissions();
+          await window.Capacitor.Plugins.LocalNotifications.cancel({ notifications: [{ id: 5301 }] });
+          await window.Capacitor.Plugins.LocalNotifications.schedule({
+            notifications: [{ id: 5301, title: '⚔️ BOSS AVI v5.3', body: 'Günlük sahnen ve huzurlu olayların seni bekliyor!', schedule: { on: { hour: hh, minute: mm }, repeats: true } }]
+          });
+          statusEl.textContent = `✅ Her gün ${state.notifTime} için Android bildirimi kuruldu.`;
+        } catch (e) { statusEl.textContent = `Saat ${state.notifTime} kaydedildi.`; }
+      } else {
+        statusEl.textContent = `✅ Tercih edilen saat: ${state.notifTime} (Kaydedildi).`;
+      }
+    }
+
+    function sendTestNotification() {
+      showToast('🔔 Test Bildirimi: Günlük sahnen seni bekliyor!', 'gold');
+    }
+
+    // =========================================================
+    // 6. CORE PHASE ENGINE (COMBAT + OBSTACLE + LIVING WORLD)
+    // =========================================================
+    const fxParticles = [];
+    let fxRunning = false, restTimerInterval = null;
+
+    function spawnParticles(colors, count = 20) {
+      const c = document.getElementById('fxCanvas');
+      if (!c) return;
+      c.width = c.offsetWidth || window.innerWidth; c.height = c.offsetHeight || 460;
+      const cx = c.width / 2, cy = c.height * 0.44;
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 6.5;
+        fxParticles.push({ x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.5, life: 1, size: 2.5 + Math.random() * 3.8, color: colors[i % colors.length] });
+      }
+      if (!fxRunning) { fxRunning = true; requestAnimationFrame(stepParticles); }
+    }
+    function stepParticles() {
+      const c = document.getElementById('fxCanvas'), ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      for (let i = fxParticles.length - 1; i >= 0; i--) {
+        const p = fxParticles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.life -= 0.032;
+        if (p.life <= 0) { fxParticles.splice(i, 1); continue; }
+        ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (fxParticles.length > 0) requestAnimationFrame(stepParticles); else fxRunning = false;
+    }
+
+    function getCurrentDayObj() { return CAMPAIGN_60[state.activeDayIndex] || CAMPAIGN_60[0]; }
+    function getCurrentPhaseObj() { const d = getCurrentDayObj(); return d.phases[state.activePhaseIndex] || d.phases[0]; }
+
+    function completePhaseInstantTest() {
+      const phase = getCurrentPhaseObj();
+      state.phaseProgress = Math.max(0, phase.target - 1);
+      registerRepetition(true);
+    }
+
+    function registerRepetition(isCrit) {
+      const dayObj = getCurrentDayObj();
+      const phase = getCurrentPhaseObj();
+      const target = phase.target;
+      const isPeaceful = phase.kind === 'peaceful';
+      const isCombat = phase.kind === 'combat';
+      const theme = REGIONS[dayObj.rIdx].theme;
+
+      let gain = 1, extraGold = 0;
+      state.totalReps += 1;
+      const mult = (state.dailySteps >= 8000 ? 1.5 : 1.0) + (dayObj.rIdx === 3 ? 0.25 : 0);
+
+      const critBadge = document.getElementById('hudCritBadge');
+      if (isCrit) {
+        state.totalCrits += 1;
+        state.critStreak += 1;
+        extraGold += Math.round(4 * mult);
+        critBadge.classList.remove('hidden');
+        if (dayObj.rIdx === 0 && state.critStreak % 3 === 0) { gain += 1; extraGold += 5; }
+        else if (dayObj.rIdx === 1 && state.dailySteps >= 8000) { gain += 1; extraGold += 4; }
+        else if (dayObj.rIdx === 2) { gain += 1; }
+      } else {
+        state.critStreak = 0;
+        critBadge.classList.add('hidden');
+      }
+
+      state.phaseProgress = Math.min(target, state.phaseProgress + gain);
+      if (extraGold > 0) { state.gold += extraGold; state.totalGoldEarned += extraGold; }
+
+      triggerHaptic(isCrit ? 'crit' : 'normal');
+      playStepSound(isPeaceful, isCrit);
+
+      const vig = document.getElementById('edgeVignette');
+      vig.className = ''; void vig.offsetWidth;
+      vig.className = isPeaceful ? 'vignette-peaceful' : (isCrit ? 'vignette-crit' : 'vignette-normal');
+
+      const ec = document.getElementById('entityContainer');
+      ec.classList.remove('entity-hit-anim', 'entity-peaceful-anim'); void ec.offsetWidth;
+      ec.classList.add(isPeaceful ? 'entity-peaceful-anim' : 'entity-hit-anim');
+      setTimeout(() => ec.classList.remove('entity-hit-anim', 'entity-peaceful-anim'), 450);
+
+      if (isCombat) {
+        const slash = document.getElementById('slashSvg');
+        slash.classList.remove('slash-active'); void slash.offsetWidth; slash.classList.add('slash-active');
+        if (isCrit) {
+          const st = document.getElementById('arStage');
+          st.classList.remove('shake-screen'); void st.offsetWidth; st.classList.add('shake-screen');
+        }
+      }
+
+      // Floating Popup
+      const overlay = document.getElementById('damageOverlay');
+      const pop = document.createElement('div');
+      pop.style.left = `${42 + Math.random() * 16}%`; pop.style.top = `${32 + Math.random() * 12}%`;
+      pop.className = `dmg-popup ${isPeaceful ? 'text-emerald-300 text-xl sm:text-2xl' : (isCrit ? 'text-amber-300 text-2xl sm:text-3xl' : 'text-white text-xl')}`;
+      pop.textContent = isPeaceful ? (isCrit ? '✨ MÜKEMMEL!' : `+${gain}`) : (isCrit ? '💥 KRİTİK!' : `${state.phaseProgress}`);
+      overlay.appendChild(pop);
+      setTimeout(() => pop.remove(), 920);
+
+      spawnParticles(isPeaceful ? ['#34d399', '#38bdf8', '#fef08a'] : [theme.primary, '#ffffff'], isCrit ? 28 : 14);
+
+      // Context-Aware Turkish Voice Coach
+      if (phase.move !== 'plank') {
+        if (isPeaceful && state.phaseProgress === Math.floor(target / 2)) speakTr(phase.voiceMid || 'Harika gidiyorsun!');
+        else if (isCrit) speakTr(`${state.phaseProgress}, harika form!`);
+        else speakTr(`${state.phaseProgress}`);
+      } else if (state.phaseProgress === Math.floor(target / 2)) {
+        speakTr(phase.voiceMid || 'Yarıladın, sabit tut!');
+      }
+
+      if (state.phaseProgress >= target) {
+        triggerHaptic('complete');
+        ec.classList.add(isCombat ? 'entity-defeat-anim' : 'entity-peaceful-complete');
+        if (isPeaceful && phase.voiceDone) speakTr(phase.voiceDone);
+        saveState(); renderScene();
+
+        setTimeout(() => {
+          ec.classList.remove('entity-defeat-anim', 'entity-peaceful-complete');
+          if (state.activePhaseIndex < dayObj.phases.length - 1) {
+            state.activePhaseIndex += 1;
+            state.phaseProgress = 0;
+            saveState();
+            startPhaseRestTransition(dayObj);
+          } else {
+            completeCurrentDay(dayObj);
+          }
+        }, 850);
+        return;
+      }
+
+      saveState(); renderScene();
+    }
+
+    function startPhaseRestTransition(dayObj) {
+      const next = dayObj.phases[state.activePhaseIndex];
+      document.getElementById('restTag').textContent = next.kind === 'peaceful' ? 'HUZURLU SAHNEYE GEÇİŞ' : 'SIRADAKİ KARŞILAŞMA';
+      document.getElementById('restTitle').textContent = `FAZ ${state.activePhaseIndex + 1}: ${next.title}`;
+      document.getElementById('restStory').textContent = `Sıradaki eylem: ${next.action} (${MOVE_META[next.move].label}).`;
+      document.getElementById('phaseRestOverlay').classList.remove('hidden');
+      let sec = 15;
+      document.getElementById('restTimerNum').textContent = sec;
+      clearInterval(restTimerInterval);
+      restTimerInterval = setInterval(() => {
+        sec -= 1;
+        document.getElementById('restTimerNum').textContent = sec;
+        if (sec <= 0) skipPhaseRest();
+      }, 1000);
+    }
+
+    function skipPhaseRest() {
+      clearInterval(restTimerInterval);
+      document.getElementById('phaseRestOverlay').classList.add('hidden');
+      const p = getCurrentPhaseObj();
+      repStage = p.move === 'situp' ? 'down' : 'up';
+      renderScene();
+      const ec = document.getElementById('entityContainer');
+      ec.classList.remove('entity-enter-anim'); void ec.offsetWidth; ec.classList.add('entity-enter-anim');
+      setTimeout(() => ec.classList.remove('entity-enter-anim'), 540);
+    }
+
+    function completeCurrentDay(dayObj) {
+      const mult = state.dailySteps >= 8000 ? 1.5 : 1.0;
+      const gEarned = Math.round(dayObj.goldReward * mult);
+      state.gold += gEarned; state.totalGoldEarned += gEarned;
+      state.xp += dayObj.xpReward;
+      while (state.xp >= state.xpNeeded) {
+        state.xp -= state.xpNeeded; state.level += 1; state.xpNeeded = Math.round(state.xpNeeded * 1.25);
+        showToast(`🎉 SEVİYE ${state.level}!`, 'gold');
+      }
+      if (!state.completedDays.includes(state.activeDayIndex)) state.completedDays.push(state.activeDayIndex);
+      if (state.activeDayIndex === state.unlockedDayIndex && state.unlockedDayIndex < CAMPAIGN_60.length - 1) state.unlockedDayIndex += 1;
+      state.history.unshift({ day: dayObj.day, name: dayObj.name, gold: gEarned, date: getTodayStr() });
+      state.history = state.history.slice(0, 30);
+      state.activePhaseIndex = 0; state.phaseProgress = 0;
+      saveState(); speakTr('Gün tamamlandı, tebrikler!');
+
+      document.getElementById('victorySub').textContent = `Gün ${dayObj.day} (${dayObj.phases.length} Faz) başarıyla tamamlandı!`;
+      document.getElementById('vicGold').textContent = gEarned;
+      document.getElementById('vicXp').textContent = dayObj.xpReward;
+      document.getElementById('victoryModal').classList.remove('hidden');
+    }
+
+    function closeVictoryModal(tab) { document.getElementById('victoryModal').classList.add('hidden'); if (tab) openTab(tab); }
+    function goNextDayFromModal() { document.getElementById('victoryModal').classList.add('hidden'); enterDay(Math.min(state.activeDayIndex + 1, CAMPAIGN_60.length - 1)); }
+
+    function enterDay(idx) {
+      if (idx > state.unlockedDayIndex && !state.optTestMode) return showToast(`Önce Gün ${state.unlockedDayIndex + 1} sahnesini tamamla!`, 'danger');
+      state.activeDayIndex = idx; state.activePhaseIndex = 0; state.phaseProgress = 0;
+      repStage = getCurrentPhaseObj().move === 'situp' ? 'down' : 'up';
+      saveState(); renderScene(); openTab('scene');
+    }
+
+    // =========================================================
+    // 7. RENDERING ALL 5 TABS
+    // =========================================================
+    function applyRegionTheme(rIdx) {
+      const t = (REGIONS[rIdx] || REGIONS[0]).theme;
+      const root = document.documentElement.style;
+      root.setProperty('--t-primary', t.primary);
+      root.setProperty('--t-secondary', t.secondary);
+      root.setProperty('--t-accent', t.accent);
+      root.setProperty('--t-glow', t.glow);
+      root.setProperty('--t-glow-2', t.glow2);
+      root.setProperty('--t-bg-top', t.bgTop);
+      root.setProperty('--t-bg-bot', t.bgBot);
+      if (bgParticleRegion !== rIdx) initBgParticles(rIdx);
+    }
+
+    function renderHeader() {
+      document.getElementById('hdrLevel').textContent = state.level;
+      document.getElementById('hdrStreak').textContent = state.streak;
+      document.getElementById('hdrGold').textContent = state.gold;
+      document.getElementById('hdrProgress').textContent = `${state.completedDays.length}/60`;
+      document.getElementById('voiceToggleBtn').textContent = state.optVoice ? '🗣️' : '🤫';
+    }
+
+    function renderScene() {
+      const dayObj = getCurrentDayObj();
+      const phase = getCurrentPhaseObj();
+      const region = REGIONS[dayObj.rIdx];
+      applyRegionTheme(dayObj.rIdx);
+      renderHeader();
+
+      document.getElementById('stageTestBar').classList.toggle('hidden', !state.optTestMode);
+      document.getElementById('sceneRegionBanner').textContent = `${region.icon} ${region.name}`;
+      document.getElementById('sceneDayBadge').textContent = `GÜN ${dayObj.day} • FAZ ${state.activePhaseIndex + 1}/${dayObj.phases.length}`;
+
+      const pBadge = document.getElementById('regionPassiveBadge');
+      if (dayObj.rIdx === 0) pBadge.textContent = `🧵 Labirent Yankısı: ${state.critStreak % 3}/3`;
+      else if (dayObj.rIdx === 1) pBadge.textContent = state.dailySteps >= 8000 ? '☀️ Güneşin Terazisi: AKTİF' : '☀️ Güneşin Terazisi';
+      else if (dayObj.rIdx === 2) pBadge.textContent = '❄️ Rün Zinciri';
+      else pBadge.textContent = '🌋 Titan İradesi (+0.25x)';
+
+      const isPeaceful = phase.kind === 'peaceful';
+      const isCombat = phase.kind === 'combat';
+      const badgeEl = document.getElementById('sceneTypeBadge');
+      badgeEl.textContent = phase.badge;
+      badgeEl.className = isPeaceful
+        ? 'px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-mono text-[10px] font-bold shrink-0'
+        : 'px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/50 text-amber-300 font-mono text-[10px] font-bold shrink-0';
+
+      document.getElementById('sceneTitle').textContent = phase.title;
+      document.getElementById('sceneSpeechBubble').textContent = `"${phase.quote}"`;
+
+      const ratio = Math.min(1, state.phaseProgress / phase.target);
+      const barPct = isCombat ? Math.max(0, (1 - ratio) * 100) : ratio * 100;
+      const barFill = document.getElementById('sceneBarFill');
+      barFill.className = isPeaceful ? 'bar-fill-peaceful relative h-full rounded-full' : 'bar-fill relative h-full rounded-full';
+      barFill.style.width = `${barPct}%`;
+
+      document.getElementById('entitySvgWrap').innerHTML = getSceneSvg(phase.model, ratio, state.activePhaseIndex);
+      document.getElementById('phaseProgressText').textContent = phase.move === 'plank' ? `${state.phaseProgress} / ${phase.target} sn` : `${state.phaseProgress} / ${phase.target}`;
+
+      const mm = MOVE_META[phase.move];
+      document.getElementById('hudActiveAction').textContent = phase.action;
+      document.getElementById('hudActiveMoveTag').textContent = `${mm.icon} ${mm.label}`;
+      document.getElementById('hudCritStreak').textContent = state.critStreak;
+      document.getElementById('activeActionInstruction').textContent = `Eylem: ${phase.action} (${mm.label})`;
+      document.getElementById('sceneNarrativeHint').textContent = `${mm.icon} ${phase.action} ile sahneyi tamamla.`;
+
+      document.getElementById('todayStepsHud').textContent = state.dailySteps;
+      document.getElementById('stepShieldFill').style.width = `${Math.min(100, (state.dailySteps / 8000) * 100)}%`;
+      const mult = (state.dailySteps >= 8000 ? 1.5 : 1.0) + (dayObj.rIdx === 3 ? 0.25 : 0);
+      document.getElementById('stepMultiplierTag').textContent = `x${mult.toFixed(2).replace(/\.00$/, '.0')} Bütçe`;
+    }
+
+    function renderMap() {
+      document.getElementById('mapCurrentDayLabel').textContent = state.unlockedDayIndex + 1;
+      document.getElementById('regionFilterBar').innerHTML = REGIONS.map((r, i) => `
+        <button onclick="selectedMapRegion=${i}; renderMap();" class="rpg-btn p-2 rounded-xl border text-left text-[11px] font-bold ${selectedMapRegion === i ? 'bg-white/10 text-white' : 'bg-slate-900/70 border-slate-800 text-slate-400'}" style="${selectedMapRegion === i ? `border-color:${r.theme.primary}` : ''}">
+          <div>${r.icon} ${r.name.split(' ')[0]}</div>
+          <div class="text-[9px] font-mono opacity-75">Gün ${i * 15 + 1}–${(i + 1) * 15}</div>
+        </button>
+      `).join('');
+
+      const days = CAMPAIGN_60.map((d, idx) => ({ ...d, idx })).filter(d => d.rIdx === selectedMapRegion);
+      document.getElementById('campaignDaysGrid').innerHTML = days.map(d => {
+        const done = state.completedDays.includes(d.idx);
+        const locked = d.idx > state.unlockedDayIndex && !state.optTestMode;
+        const phaseIcons = d.phases.map(p => p.kind === 'peaceful' ? '🌿' : (p.kind === 'obstacle' ? '🪨' : '⚔️')).join(' ');
+        return `
+          <button onclick="enterDay(${d.idx})" class="rpg-btn w-full text-left rounded-xl p-3 border flex items-center justify-between gap-3 ${locked ? 'opacity-45 bg-[#0d0f17] border-slate-800' : 'rpg-card border-white/15'}">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-[#0d0f17] border border-white/10 font-mono font-black text-sm">
+                ${done ? '✅' : locked ? '🔒' : d.day}
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold text-white truncate">Gün ${d.day}: ${locked ? '???' : d.name}</div>
+                <div class="text-[10px] font-mono text-slate-400 mt-0.5">${phaseIcons} • ${d.phases.map(p => p.title.split(' ')[0]).join(' → ')}</div>
+              </div>
+            </div>
+            <div class="font-mono text-[10px] text-amber-300 shrink-0">+${d.goldReward}🪙</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderShop() {
+      document.getElementById('shopGoldBal').textContent = state.gold;
+      document.getElementById('shopTlBal').textContent = (state.gold / (state.goldRate || 10)).toFixed(1);
+      document.getElementById('goldRateInput').value = state.goldRate || 10;
+      document.getElementById('shopItemsList').innerHTML = state.shopItems.map(item => `
+        <div class="bg-[#0d0f17] border border-white/10 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-white truncate">${item.icon || '🎁'} ${item.name}</div>
+            <div class="text-[11px] font-mono text-amber-300">🪙 ${item.cost}</div>
+          </div>
+          <button onclick="buyShopItem('${item.id}')" class="rpg-btn px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold text-xs">Al</button>
+        </div>
+      `).join('');
+      document.getElementById('purchaseHistoryList').innerHTML = state.purchases.length === 0
+        ? '<div class="text-slate-500">Henüz harcama yapılmadı.</div>'
+        : state.purchases.slice().reverse().map(p => `<div class="flex justify-between bg-[#0d0f17] rounded-lg px-2.5 py-1.5"><span>${p.name}</span><span class="text-amber-300">-${p.cost}🪙 (${p.date})</span></div>`).join('');
+    }
+    function saveGoldRate() { const r = parseInt(document.getElementById('goldRateInput').value, 10); if (r > 0) { state.goldRate = r; saveState(); renderShop(); } }
+    function buyShopItem(id) {
+      const it = state.shopItems.find(x => x.id === id);
+      if (!it || state.gold < it.cost) return showToast('Yetersiz bakiye!', 'danger');
+      state.gold -= it.cost; state.purchases.push({ name: it.name, cost: it.cost, date: getTodayStr() });
+      saveState(); renderHeader(); renderShop(); showToast(`🎉 ${it.name} alındı!`, 'gold');
+    }
+    function addCustomReward() {
+      const name = document.getElementById('newRewardName').value.trim();
+      const cost = parseInt(document.getElementById('newRewardCost').value, 10);
+      if (!name || !cost || cost < 5) return showToast('Geçerli ad ve altın gir.', 'danger');
+      state.shopItems.push({ id: 'c_' + Date.now(), name, cost, icon: '✨' });
+      document.getElementById('newRewardName').value = ''; document.getElementById('newRewardCost').value = '';
+      saveState(); renderShop();
+    }
+
+    function renderArena() {
+      const critPct = state.totalReps > 0 ? Math.round((state.totalCrits / state.totalReps) * 100) : 0;
+      document.getElementById('statStreak').textContent = state.streak;
+      document.getElementById('statTotalReps').textContent = state.totalReps;
+      document.getElementById('statCritPct').textContent = `%${critPct}`;
+      document.getElementById('statTotalEarned').textContent = `${state.totalGoldEarned}🪙`;
+      document.getElementById('workoutHistoryList').innerHTML = state.history.length === 0
+        ? '<div class="text-slate-500">Henüz tamamlanan gün yok. 1. güne başla!</div>'
+        : state.history.map(h => `<div class="flex justify-between bg-[#0d0f17] rounded-xl px-3 py-2 border border-white/5"><span>Gün ${h.day}: ${h.name}</span><span class="text-amber-300">+${h.gold}🪙 (${h.date})</span></div>`).join('');
+    }
+
+    function saveComfortOptions() {
+      state.optWakeLock = document.getElementById('optWakeLock').checked;
+      state.optHaptics = document.getElementById('optHaptics').checked;
+      state.optVoice = document.getElementById('optVoice').checked;
+      state.optTestMode = document.getElementById('optTestMode').checked;
+      saveState(); renderHeader(); renderScene();
+    }
+
+    function downloadBackupJson() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+      a.download = `boss-avi-v5.3-yedek-${getTodayStr()}.json`; a.click();
+      showToast('JSON yedeği indirildi!', 'success');
+    }
+    function importBackupFile(ev) {
+      const f = ev.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (typeof parsed.unlockedDayIndex !== 'number') throw new Error();
+          state = { ...createInitialState(), ...parsed }; saveState(); renderScene(); renderMap();
+          showToast('Yedek geri yüklendi!', 'success');
+        } catch (err) { showToast('Geçersiz JSON dosyası.', 'danger'); }
+      };
+      r.readAsText(f);
+    }
+
+    let resetPending = false;
+    function requestResetStep() {
+      const btn = document.getElementById('resetGameBtn');
+      if (!resetPending) {
+        resetPending = true; btn.textContent = '⚠️ Emin misin? Tekrar Bas';
+        setTimeout(() => { resetPending = false; btn.textContent = '🗑️ Tüm İlerlemeyi Sıfırla'; }, 3500);
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEY); state = createInitialState();
+      resetPending = false; btn.textContent = '🗑️ Tüm İlerlemeyi Sıfırla';
+      renderScene(); renderMap(); showToast('İlerleme sıfırlandı.', 'info');
+    }
+
+    function openTab(name) {
+      ['scene', 'map', 'shop', 'arena', 'settings'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === name) {
+          sec.classList.remove('hidden'); if (t === 'settings') sec.classList.add('grid');
+          nav.className = 'rpg-btn py-1.5 rounded-xl text-[10px] font-bold flex flex-col items-center gap-0.5 bg-white/10 text-white border theme-border';
+        } else {
+          sec.classList.add('hidden'); sec.classList.remove('grid');
+          nav.className = 'rpg-btn py-1.5 rounded-xl text-[10px] font-bold flex flex-col items-center gap-0.5 bg-slate-900/60 text-slate-400 border border-transparent';
+        }
+      });
+      if (name === 'map') renderMap();
+      if (name === 'shop') renderShop();
+      if (name === 'arena') renderArena();
+      if (name === 'settings') {
+        document.getElementById('optWakeLock').checked = !!state.optWakeLock;
+        document.getElementById('optHaptics').checked = !!state.optHaptics;
+        document.getElementById('optVoice').checked = !!state.optVoice;
+        document.getElementById('optTestMode').checked = !!state.optTestMode;
+        document.getElementById('notifEnabledToggle').checked = !!state.notifEnabled;
+        document.getElementById('notifTimeInput').value = state.notifTime || '20:30';
+      }
+    }
+
+    // =========================================================
+    // 8. MEDIAPIPE POSE CAMERA & CALIBRATION
+    // =========================================================
+    let cameraActive = false, camUtil = null, poseInstance = null;
+    let repStage = 'up', lastRepTime = 0, lastPlankTick = 0, downEnteredAt = 0, latestLiveAngle = null;
+    let calibTargetMode = 'pushup';
+    const VIS_THRESHOLD = 0.35, REP_DEBOUNCE_MS = 260;
+    const EDGES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+
+    function openCalibModal() {
+      calibTargetMode = getCurrentPhaseObj().move === 'plank' ? 'pushup' : getCurrentPhaseObj().move;
+      selectCalibMode(calibTargetMode);
+      document.getElementById('calibModal').classList.remove('hidden');
+    }
+    function closeCalibModal() { document.getElementById('calibModal').classList.add('hidden'); }
+    function selectCalibMode(m) {
+      calibTargetMode = m;
+      ['pushup', 'squat', 'situp'].forEach(k => {
+        document.getElementById(`cal-${k}`).className = k === m
+          ? 'rpg-btn py-2 rounded-xl text-xs font-bold bg-cyan-500/20 border border-cyan-400 text-cyan-200'
+          : 'rpg-btn py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-slate-300';
+      });
+      const c = state.calibration[m];
+      document.getElementById('calSavedDown').textContent = `${c.down}°`;
+      document.getElementById('calSavedUp').textContent = `${c.up}°`;
+    }
+    function captureCalibPoint(pos) {
+      if (latestLiveAngle === null) return showToast('Önce kamerayı açıp kadraja gir.', 'danger');
+      state.calibration[calibTargetMode][pos] = Math.round(latestLiveAngle);
+      saveState(); selectCalibMode(calibTargetMode);
+      showToast(`✅ ${calibTargetMode} (${pos}) = ${Math.round(latestLiveAngle)}°`, 'success');
+    }
+    function resetCalibDefaults() {
+      state.calibration = { pushup: { down: 115, up: 150 }, squat: { down: 120, up: 155 }, situp: { down: 110, up: 140 } };
+      saveState(); selectCalibMode(calibTargetMode);
+    }
+
+    function calcAngle(a, b, c) {
+      const r = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(a.y - b.y, a.x - b.x);
+      let ang = Math.abs((r * 180.0) / Math.PI);
+      return ang > 180 ? 360 - ang : ang;
+    }
+    function pickBestSide(lm, lIds, rIds) {
+      const lVis = lIds.reduce((s, id) => s + (lm[id]?.visibility || 0), 0);
+      const rVis = rIds.reduce((s, id) => s + (lm[id]?.visibility || 0), 0);
+      const useL = lVis >= rVis, ids = useL ? lIds : rIds;
+      return { valid: ids.every(id => (lm[id]?.visibility || 0) >= VIS_THRESHOLD), side: useL ? 'Sol' : 'Sağ', pts: ids.map(id => lm[id]) };
+    }
+
+    async function toggleCamera() { if (cameraActive) stopCamera(); else await startCamera(); }
+    async function startCamera() {
+      initAudio(); await requestWakeLock();
+      const errEl = document.getElementById('cameraErrorMsg'); errEl.classList.add('hidden');
+      if (typeof Pose === 'undefined') { errEl.textContent = 'MediaPipe yüklenemedi. İnternet bağlantını kontrol et.'; errEl.classList.remove('hidden'); return; }
+      try {
+        const video = document.getElementById('webcamVideo'), canvas = document.getElementById('poseCanvas');
+        canvas.classList.remove('hidden'); document.getElementById('arenaGrid').classList.add('hidden');
+        if (!poseInstance) {
+          poseInstance = new Pose({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${f}` });
+          poseInstance.setOptions({ modelComplexity: 1, smoothLandmarks: true, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 });
+          poseInstance.onResults(onPoseResults);
+        }
+        if (typeof Camera !== 'undefined') {
+          camUtil = new Camera(video, { onFrame: async () => { if (cameraActive) await poseInstance.send({ image: video }); }, width: 640, height: 480 });
+          await camUtil.start();
+        } else {
+          video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+          await video.play(); cameraActive = true;
+          const loop = async () => { if (!cameraActive) return; if (video.readyState >= 2) await poseInstance.send({ image: video }); requestAnimationFrame(loop); };
+          loop();
+        }
+        cameraActive = true;
+        document.getElementById('mainCamBtn').textContent = '⏹ Kamerayı Durdur';
+        document.getElementById('poseStatusText').textContent = 'HAZIR — Kadraja gir';
+      } catch (e) {
+        stopCamera();
+        errEl.textContent = 'Kamera izni verilmedi veya cihazda kamera bulunamadı.'; errEl.classList.remove('hidden');
+      }
+    }
+    function stopCamera() {
+      cameraActive = false; releaseWakeLock();
+      if (camUtil) { try { camUtil.stop(); } catch (e) {} camUtil = null; }
+      const v = document.getElementById('webcamVideo');
+      if (v.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
+      document.getElementById('poseCanvas').classList.add('hidden');
+      document.getElementById('arenaGrid').classList.remove('hidden');
+      document.getElementById('mainCamBtn').textContent = '▶ Kamerayı Başlat';
+      document.getElementById('poseStatusText').textContent = 'HAZIR — Kamera kapalı';
+      latestLiveAngle = null;
+    }
+
+    function onPoseResults(results) {
+      const c = document.getElementById('poseCanvas');
+      c.width = c.offsetWidth || 640; c.height = c.offsetHeight || 480;
+      const ctx = c.getContext('2d');
+      ctx.save(); ctx.clearRect(0, 0, c.width, c.height);
+      ctx.filter = 'brightness(0.72) contrast(1.08)';
+      ctx.drawImage(results.image, 0, 0, c.width, c.height);
+      ctx.filter = 'none';
+
+      if (results.poseLandmarks) {
+        const lm = results.poseLandmarks;
+        ctx.strokeStyle = 'rgba(6, 182, 212, 0.9)'; ctx.lineWidth = 3.5;
+        EDGES.forEach(([i, j]) => {
+          if (lm[i]?.visibility > VIS_THRESHOLD && lm[j]?.visibility > VIS_THRESHOLD) {
+            ctx.beginPath(); ctx.moveTo(lm[i].x * c.width, lm[i].y * c.height); ctx.lineTo(lm[j].x * c.width, lm[j].y * c.height); ctx.stroke();
+          }
+        });
+
+        const phase = getCurrentPhaseObj(), mode = phase.move;
+        const cal = state.calibration[mode] || { down: 115, up: 150 };
+        let ang = null, side = '--';
+        const stEl = document.getElementById('poseStatusText'), now = Date.now();
+        const isResting = !document.getElementById('phaseRestOverlay').classList.contains('hidden');
+
+        if (mode === 'pushup' || mode === 'squat') {
+          const b = mode === 'pushup' ? pickBestSide(lm, [11, 13, 15], [12, 14, 16]) : pickBestSide(lm, [23, 25, 27], [24, 26, 28]);
+          if (b.valid) {
+            side = b.side; ang = calcAngle(b.pts[0], b.pts[1], b.pts[2]);
+            if (!isResting) {
+              if (ang < cal.down && repStage === 'up') { repStage = 'down'; downEnteredAt = now; stEl.textContent = 'YUKARI KALK'; }
+              else if (ang > cal.up && repStage === 'down' && now - lastRepTime >= REP_DEBOUNCE_MS) {
+                const isCrit = (now - downEnteredAt >= 460);
+                repStage = 'up'; lastRepTime = now; stEl.textContent = 'AŞAĞI İN'; registerRepetition(isCrit);
+              } else if (repStage === 'up') stEl.textContent = 'AŞAĞI İN';
+            }
+          }
+        } else if (mode === 'situp') {
+          const b = pickBestSide(lm, [11, 23, 25], [12, 24, 26]);
+          if (b.valid) {
+            side = b.side; ang = calcAngle(b.pts[0], b.pts[1], b.pts[2]);
+            if (!isResting) {
+              if (ang < cal.down && repStage === 'down') { repStage = 'up'; downEnteredAt = now; stEl.textContent = 'AŞAĞI İN'; }
+              else if (ang > cal.up && repStage === 'up' && now - lastRepTime >= REP_DEBOUNCE_MS) {
+                const isCrit = (now - downEnteredAt >= 440);
+                repStage = 'down'; lastRepTime = now; stEl.textContent = 'YUKARI KALK'; registerRepetition(isCrit);
+              }
+            }
+          }
+        } else if (mode === 'plank') {
+          const b = pickBestSide(lm, [11, 23, 27], [12, 24, 28]);
+          if (b.valid) {
+            side = b.side; ang = calcAngle(b.pts[0], b.pts[1], b.pts[2]);
+            if (!isResting && ang >= 145 && ang <= 195) {
+              stEl.textContent = 'SABİT TUTULUYOR ⚡';
+              if (now - lastPlankTick >= 1000) { lastPlankTick = now; registerRepetition(ang >= 166 && ang <= 184); }
+            } else if (!isResting) stEl.textContent = 'Vücudunu düz tut';
+          }
+        }
+
+        latestLiveAngle = ang;
+        document.getElementById('hudSide').textContent = side;
+        if (ang !== null) {
+          document.getElementById('hudAngle').textContent = `${Math.round(ang)}°`;
+          document.getElementById('calibLiveAngle').textContent = `${Math.round(ang)}°`;
+        }
+      }
+      ctx.restore();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initBgParticles(getCurrentDayObj().rIdx);
+      animateBgParticles();
+      renderScene();
+      renderMap();
+      syncStepsFromHealthConnect(true);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncStepsFromHealthConnect(true);
+        if (cameraActive) requestWakeLock();
+      }
+    });
+  </script>
+</body>
+</html>
